@@ -1,8 +1,6 @@
 "use client";
 
 import { useI18n } from "./i18n-provider";
-import { Icon } from "./icons";
-import { Menu } from "./ui";
 import { EDITIONS, type EditionId, type PublicEdition } from "@/lib/editions";
 
 /** "NEXORA 3.5" etc. Edition numbers are product labels, not model names. */
@@ -40,36 +38,6 @@ export function EditionSegments({ editions, value, onChange }: { editions: Publi
       <p className="mt-2 text-center text-xs text-white/55" data-testid="edition-route">
         <bdi>{editionLabel(value)}</bdi> · {route(current)}
       </p>
-    </div>
-  );
-}
-
-/** Compact dropdown for the chat header. */
-export function EditionMenu({ editions, value, onChange, fallbackModel, disabled }: {
-  editions: PublicEdition[]; value: EditionId; onChange: (id: EditionId) => void; fallbackModel: string | null; disabled?: boolean;
-}) {
-  const { t } = useI18n();
-  const route = useEditionRoute();
-  const current = editions.find((e) => e.id === value);
-  return (
-    <div className={`shrink-0 ${disabled ? "pointer-events-none opacity-60" : ""}`} title={route(current, fallbackModel)}>
-      <Menu
-        label={`${t("edition.label")}: ${editionLabel(value)}`}
-        align="start"
-        triggerClassName="!w-auto gap-1 px-2 sm:px-2.5"
-        trigger={
-          <span className="flex items-center gap-1 whitespace-nowrap text-[0.95rem] font-semibold text-fg">
-            {/* Phones show just the number; the full name is in the button's accessible label. */}
-            <bdi><span className="max-sm:hidden">NEXORA </span>{value}</bdi>
-            {!current?.model && <span className="rounded-full bg-soft px-1.5 py-px text-[0.65rem] font-medium uppercase tracking-wide text-subtle max-[380px]:hidden">{t("edition.fallbackBadge")}</span>}
-            <Icon.Chevron size={14} className="text-subtle" />
-          </span>
-        }
-        items={editions.map((e) => ({
-          label: `${editionLabel(e.id)} — ${route(e, fallbackModel)}${e.id === value ? " ✓" : ""}`,
-          onSelect: () => onChange(e.id),
-        }))}
-      />
     </div>
   );
 }

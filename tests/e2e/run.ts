@@ -48,6 +48,14 @@ async function login(page: Page, email: string, password: string) {
   await page.locator("form button.btn-primary").click();
 }
 
+/** Choose a chat model through the header's model picker popover (name + provider, like the old select). */
+async function pickModel(page: Page, name: string, provider: string) {
+  await page.getByRole("button", { name: /^Model: / }).click();
+  const item = page.getByRole("menuitemradio").filter({ has: page.getByText(name, { exact: true }) }).filter({ has: page.getByText(provider, { exact: true }) });
+  await item.click();
+  await page.getByRole("button", { name: /^Model: / }).and(page.locator(`[aria-expanded=false]`)).waitFor();
+}
+
 async function main() {
   const mock = await startMockOpenAI(0, "e2e-key");
   const gmock = await startMockGemini(0, "gemini-e2e-key");
@@ -117,7 +125,7 @@ async function main() {
 
     // --- Chat with streaming ---
     await page.waitForLoadState("networkidle");
-    await page.locator("header select").first().selectOption({ label: `${model.display_name} · E2E mock` });
+    await pickModel(page, model.display_name, "E2E mock");
     const box = page.locator("textarea").first();
     await box.fill("Explain **RTL** layouts");
     await box.press("Enter");
@@ -158,7 +166,7 @@ async function main() {
 
     await page.goto(`${BASE}/chat`);
     await page.waitForLoadState("networkidle");
-    await page.locator("header select").first().selectOption({ label: `${gModel.display_name} · E2E Gemini` });
+    await pickModel(page, gModel.display_name, "E2E Gemini");
     await box.fill("مرحبا، اسمي سارة");
     await box.press("Enter");
     await page.getByText("Gemini: مرحبا، اسمي سارة (turns: 1)").waitFor({ timeout: 15_000 });
@@ -284,7 +292,7 @@ async function main() {
     // --- File upload & document analysis (back in the first conversation, on the E2E mock model) ---
     await page.goto(`${BASE}/chat/${convId}`);
     await page.waitForLoadState("networkidle");
-    await page.locator("header select").first().selectOption({ label: `${model.display_name} · E2E mock` });
+    await pickModel(page, model.display_name, "E2E mock");
     await page.locator("input[type=file]").setInputFiles({ name: "sales.csv", mimeType: "text/csv", buffer: Buffer.from("region,amount\nnorth,10\nsouth,30\n") });
     // Wait until the upload has finished (the chip gains a remove button); sending is blocked while uploading.
     await page.getByRole("button", { name: /: sales\.csv$/ }).waitFor();
@@ -381,11 +389,11 @@ async function main() {
     await gate.getByText(`NEXORA 6.5 · Runs on ${gModel.display_name}`).waitFor();
     await gate.getByRole("button", { name: "Continue as guest" }).click();
     await gate.waitForURL(/\/chat\?edition=6\.5/);
-    await gate.getByRole("button", { name: "Edition: NEXORA 6.5" }).waitFor();
+    await gate.getByRole("button", { name: /^Model: NEXORA 6\.5/ }).waitFor();
     await gate.getByText(/You're using a guest session/).waitFor();
-    assert.equal(await gate.locator("header select").first().inputValue(), gModel.id, "edition 6.5 selects its mapped model");
+    assert.equal(await gate.getByRole("button", { name: /^Model: NEXORA/ }).getAttribute("data-model-id"), gModel.id, "edition 6.5 selects its mapped model");
     await gate.reload();
-    await gate.getByRole("button", { name: "Edition: NEXORA 6.5" }).waitFor();
+    await gate.getByRole("button", { name: /^Model: NEXORA 6\.5/ }).waitFor();
     // The server resolves the edition when no explicit model is sent.
     const edRes = await anon.request.post(`${BASE}/api/chat`, {
       data: { message: "edition check", edition: "6.5", temporary: true },

@@ -10,7 +10,7 @@ import { Alert, Dialog, Field, Menu, Spinner } from "../ui";
 import { Sidebar } from "./sidebar";
 import { MessageView } from "./message-view";
 import { Composer, type Uploading } from "./composer";
-import { EditionMenu } from "../edition-picker";
+import { ModelPicker } from "./model-picker";
 import { api, ApiError, ndjson, rawApi } from "@/lib/client/api";
 import { speak, stopSpeaking, synthesisSupported } from "@/lib/client/speech";
 import { detectScriptLocale, LOCALE_BCP47 } from "@/lib/i18n/config";
@@ -536,62 +536,57 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
       </div>
 
       <main className="flex min-w-0 flex-1 flex-col" id="main">
-        <header className="no-print flex h-14 min-w-0 shrink-0 items-center gap-0.5 px-1.5 sm:gap-1 sm:px-3">
-          <button className={`icon-btn ${collapsed ? "" : "md:hidden"}`} onClick={toggleSidebar} aria-label={t("nav.toggleSidebar")} title={t("nav.toggleSidebar")}>
-            <Icon.SidebarToggle />
-          </button>
-          <button className={`icon-btn ${collapsed ? "" : "md:hidden"}`} onClick={() => newChat()} aria-label={t("nav.newChat")} title={t("nav.newChat")}>
-            <Icon.NewChat />
-          </button>
-          {!noModels && boot.editions.length > 0 && (
-            <EditionMenu
-              editions={boot.editions}
-              value={edition}
-              onChange={(id) => applyEdition(id, { pickModel: true })}
-              fallbackModel={model?.name ?? defaultModel?.name ?? null}
-              disabled={busy}
-            />
-          )}
-          {!noModels && (
-            <select
-              className="model-pill min-w-0 max-w-[34vw] shrink truncate text-[0.9rem] text-muted sm:max-w-xs"
-              aria-label={t("chat.model")}
-              value={modelId ?? ""}
-              onChange={(e) => setModelId(e.target.value)}
-              disabled={busy}
-            >
-              {chatModels.map((m) => (
-                <option key={m.id} value={m.id}>{m.name} · {m.provider}</option>
-              ))}
-            </select>
-          )}
-          <div className="flex-1" />
-          {!activeId && user.saveHistory && (
-            <button className="icon-btn !w-auto shrink-0 gap-1.5 px-2 text-xs" aria-pressed={temporary} onClick={() => setTemporary((v) => !v)} title={t("chat.temporaryHelp")}>
-              <Icon.Ghost size={16} /> <span className="hidden sm:inline">{t("chat.temporary")}</span>
+        <header className="no-print grid h-14 min-w-0 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-1 px-2 sm:px-3">
+          <div className="flex min-w-0 items-center gap-0.5">
+            <button className={`icon-btn ${collapsed ? "" : "md:hidden"}`} onClick={toggleSidebar} aria-label={t("nav.toggleSidebar")} title={t("nav.toggleSidebar")}>
+              <Icon.SidebarToggle />
             </button>
-          )}
-          {activeId && !ephemeral && messages.length > 0 && (
-            <Menu
-              label={t("common.export")}
-              trigger={<Icon.Download />}
-              items={[
-                { label: t("chat.exportMd"), onSelect: () => (window.location.href = `/api/conversations/${activeId}/export?format=md`) },
-                { label: t("chat.exportDocx"), onSelect: () => (window.location.href = `/api/conversations/${activeId}/export?format=docx`) },
-                { label: t("chat.exportJson"), onSelect: () => (window.location.href = `/api/conversations/${activeId}/export?format=json`) },
-                { label: t("chat.print"), onSelect: () => window.open(`/print/${activeId}`, "_blank") },
-              ]}
-            />
-          )}
+            <button className={`icon-btn ${collapsed ? "" : "md:hidden"}`} onClick={() => newChat()} aria-label={t("nav.newChat")} title={t("nav.newChat")}>
+              <Icon.NewChat />
+            </button>
+          </div>
+          <div className="flex justify-center">
+            {!noModels && (
+              <ModelPicker
+                editions={boot.editions}
+                edition={edition}
+                onEdition={(id) => applyEdition(id, { pickModel: true })}
+                models={chatModels.map((m) => ({ id: m.id, name: m.name, provider: m.provider }))}
+                modelId={modelId}
+                onModel={setModelId}
+                fallbackModel={model?.name ?? defaultModel?.name ?? null}
+                disabled={busy}
+              />
+            )}
+          </div>
+          <div className="flex min-w-0 items-center justify-end gap-0.5">
+            {!activeId && user.saveHistory && (
+              <button className="icon-btn" aria-pressed={temporary} aria-label={t("chat.temporary")} onClick={() => setTemporary((v) => !v)} title={t("chat.temporaryHelp")}>
+                <Icon.Ghost size={18} />
+              </button>
+            )}
+            {activeId && !ephemeral && messages.length > 0 && (
+              <Menu
+                label={t("common.export")}
+                trigger={<Icon.Download />}
+                items={[
+                  { label: t("chat.exportMd"), onSelect: () => (window.location.href = `/api/conversations/${activeId}/export?format=md`) },
+                  { label: t("chat.exportDocx"), onSelect: () => (window.location.href = `/api/conversations/${activeId}/export?format=docx`) },
+                  { label: t("chat.exportJson"), onSelect: () => (window.location.href = `/api/conversations/${activeId}/export?format=json`) },
+                  { label: t("chat.print"), onSelect: () => window.open(`/print/${activeId}`, "_blank") },
+                ]}
+              />
+            )}
+          </div>
         </header>
 
         <div ref={scrollRef} onScroll={onScroll} className="scrollbar-thin flex-1 overflow-y-auto" aria-live="polite" aria-busy={busy}>
           <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-4 sm:px-6">
-            {user.isGuest && !activeId && messages.length === 0 && (
-              <div className="mb-4"><Alert kind="info">{t("guest.notice")}</Alert></div>
-            )}
             {ephemeral && !activeId && (
-              <div className="mb-4"><Alert kind="info">{user.saveHistory ? t("chat.temporaryHelp") : t("chat.historyOff")}</Alert></div>
+              <p className="mx-auto mb-4 flex max-w-md items-start justify-center gap-2 text-center text-xs leading-relaxed text-muted" data-testid="temporary-note">
+                <Icon.Ghost size={14} className="mt-0.5 shrink-0" />
+                <span>{user.saveHistory ? t("chat.temporaryHelp") : t("chat.historyOff")}</span>
+              </p>
             )}
             {noModels ? (
               <div className="mt-16 text-center">

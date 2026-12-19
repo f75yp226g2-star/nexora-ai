@@ -50,7 +50,7 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
 export type MenuItem = { label: string; onSelect: () => void; danger?: boolean; icon?: React.ReactNode } | "separator";
 
 /** Dropdown menu with keyboard support (arrows, Enter, Escape). */
-export function Menu({ label, items, trigger, align = "end", up, triggerClassName = "" }: { label: string; items: MenuItem[]; trigger: React.ReactNode; align?: "start" | "end"; up?: boolean; triggerClassName?: string }) {
+export function Menu({ label, items, trigger, align = "end", up, triggerClassName = "", className = "" }: { label: string; items: MenuItem[]; trigger: React.ReactNode; align?: "start" | "end"; up?: boolean; triggerClassName?: string; className?: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -70,7 +70,7 @@ export function Menu({ label, items, trigger, align = "end", up, triggerClassNam
     if (e.key === "Tab") setOpen(false);
   };
   return (
-    <div className="relative" ref={ref} onKeyDown={onKey}>
+    <div className={`relative ${className}`} ref={ref} onKeyDown={onKey}>
       <button ref={btn} type="button" className={`icon-btn ${triggerClassName}`} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         {trigger}
       </button>

@@ -163,6 +163,29 @@ The full requirement-to-implementation table is in SECURITY.md.
   - Adding an edition is one entry in `lib/editions.ts`.
   - The seed maps 3.5 to Gemini 3.5 Flash-Lite.
 
+### Header and drawer redesign (mobile-first, RTL)
+- **Header:** one 56 px row in three zones:
+  - start: sidebar toggle and new chat;
+  - centre: one "NEXORA 6.5 ⌄" pill;
+  - end: the temporary-chat icon, or export inside a conversation.
+- **Model picker:** the pill opens a popover. It lists editions, each with what it really runs
+  on, and the models, each with its provider. Provider names and the "default" badge are no
+  longer in the bar, so nothing is truncated. Keyboard: arrows, Escape, and focus returns to
+  the pill.
+- **Guest notice:** the boxed banner above the greeting is gone. The notice is now a small note
+  at the bottom of the drawer. The temporary-chat note is a single muted line.
+- **Drawer:**
+  - ChatGPT-style rows: New chat, a borderless search row and Archived.
+  - History grouped by Today / Yesterday / Previous 7 days, as single-line 36 px rows. The ⋯
+    menu shows on hover, and is always visible on the active chat.
+  - Pinned to the bottom: an avatar + name row (guest: "Temporary session") that opens the
+    account menu, plus a Settings gear.
+  - The language and theme boxes moved out of the drawer; both are in Settings.
+- **Checked:** Pixel 7 and iPhone SE × 14 locales:
+  - the header is 48–56 px, with no truncated text or overlapping buttons;
+  - there is no guest banner in the chat;
+  - the drawer is on screen with no overflow and no select boxes.
+
 ### Admin dashboard
 - Overview with stats and system health.
 - Users: search, role, suspend, verify, token limit, delete.
