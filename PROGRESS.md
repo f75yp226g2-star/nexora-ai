@@ -33,7 +33,9 @@ The full requirement-to-implementation table is in SECURITY.md.
   Google Gemini.
 - **Google Gemini is the default provider** (2026-12-19):
   - Runs on Google's official Gen AI SDK (`@google/genai`), with streaming.
-  - The seed adds Gemini 2.5 Flash (the default chat model) and Gemini 2.5 Flash-Lite. Both are
+  - The seed adds Gemini 3.5 Flash-Lite (`models/gemini-3.5-flash-lite`, the default chat model)
+    and Gemini 2.5 Flash-Lite. Installs seeded earlier with Gemini 2.5 Flash as default are
+    moved to Gemini 3.5 Flash-Lite once, and Gemini 2.5 Flash is switched off. Both are
     free-tier models, priced at $0. The default switch is applied once, so later admin choices
     are kept.
   - The key comes from server-side `GEMINI_API_KEY`, or from an encrypted key entered in Admin.
@@ -107,4 +109,4 @@ No real AI provider, SMTP server, ClamAV daemon or search API key was available 
 development environment, so these were not exercised against the real services. See TODO.md.
 That includes Gemini: the key could not be made available to the development environment. Once
 `GEMINI_API_KEY` is set, run `npm run gemini:check`, or press "Test connection" in Admin. Either
-one confirms a real conversation, and confirms that Gemini 2.5 Flash is available to your key.
+one confirms a real conversation, and confirms that Gemini 3.5 Flash-Lite is available to your key.

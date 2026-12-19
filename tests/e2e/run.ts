@@ -142,7 +142,7 @@ async function main() {
     assert.ok(!JSON.stringify(gp).includes("gemini-e2e-key"), "Gemini key must never be returned to the browser");
     const gList = await call(admin.request, "GET", `/api/admin/providers/${geminiProviderId}/models`);
     assert.equal(gList.ok, true);
-    assert.deepEqual(gList.models.map((m: { id: string }) => m.id), ["gemini-2.5-flash"]);
+    assert.deepEqual(gList.models.map((m: { id: string }) => m.id), ["gemini-3.5-flash-lite"]);
     await call(admin.request, "POST", `/api/admin/providers/${geminiProviderId}/models`, { import: gList.models });
     const gAll = await call(admin.request, "GET", "/api/admin/providers");
     const gModel = gAll.models.find((m: { provider_id: string }) => m.provider_id === geminiProviderId);
@@ -162,7 +162,7 @@ async function main() {
     await page.getByText("Gemini: שלום, מה השם שלי? (turns: 3)").waitFor({ timeout: 15_000 });
     const gReq = gmock.requests.filter((r) => r.path.includes("streamGenerateContent")).at(-1)!;
     assert.equal(gReq.key, "gemini-e2e-key");
-    assert.equal(gReq.path, "/v1/models/gemini-2.5-flash:streamGenerateContent?alt=sse");
+    assert.equal(gReq.path, "/v1/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse");
     assert.deepEqual(gReq.body.contents.map((c: { role: string }) => c.role), ["user", "model", "user"]);
     assert.match(JSON.stringify(gReq.body.contents[0]), /اسمي سارة/);
     assert.match(JSON.stringify(gReq.body.contents[1]), /Gemini: مرحبا/);
@@ -178,7 +178,7 @@ async function main() {
     await page.getByText(/usage limit has been reached/).waitFor({ timeout: 15_000 });
     const gAfter = gmock.requests.slice(gBefore).filter((r) => r.path.includes("streamGenerateContent"));
     assert.equal(gAfter.length, 1, "no automatic retry");
-    assert.ok(gAfter.every((r) => r.path.includes("gemini-2.5-flash")), "never switches to another model");
+    assert.ok(gAfter.every((r) => r.path.includes("gemini-3.5-flash-lite")), "never switches to another model");
     assert.equal(mock.requests.filter((r) => JSON.stringify(r.body ?? "").includes("QUOTA-TEST")).length, 0, "never falls back to another provider");
     const gStored = await call(userCtx.request, "GET", `/api/conversations/${gConv}`);
     assert.equal(gStored.messages.at(-1).error_code, "provider_quota_exceeded");

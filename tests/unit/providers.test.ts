@@ -207,12 +207,12 @@ describe("Google Gemini adapter (official @google/genai SDK)", () => {
     const s = await server((c, res) => {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ models: [
-        { name: "models/gemini-2.5-flash", displayName: "Gemini 2.5 Flash", supportedGenerationMethods: ["generateContent", "countTokens"] },
+        { name: "models/gemini-3.5-flash-lite", displayName: "Gemini 3.5 Flash-Lite", supportedGenerationMethods: ["generateContent", "countTokens"] },
         { name: "models/text-embedding-004", displayName: "Embedding", supportedGenerationMethods: ["embedContent"] },
       ] }));
     });
     expect(await googleProvider.listModels({ id: "p", type: "google", name: "g", baseUrl: s.url, apiKey: "k-test" })).toEqual([
-      { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash" },
+      { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite" },
     ]);
     expect(s.calls[0].url).toMatch(/^\/v1\/models\?pageSize=100/);
   });

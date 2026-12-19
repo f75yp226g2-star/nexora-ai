@@ -8,13 +8,13 @@
  *   3. asks in Arabic, Hebrew, French and Spanish and checks the reply is in that language.
  * About 6 small requests; on the free tier this costs nothing. It never tries another model.
  *
- * Optional: GEMINI_MODEL (default gemini-2.5-flash), GEMINI_BASE_URL (testing only).
+ * Optional: GEMINI_MODEL (default gemini-3.5-flash-lite), GEMINI_BASE_URL (testing only).
  */
 import { googleProvider } from "../lib/server/ai/google";
 import { ProviderError, type ChatMessage, type ModelConfig, type ProviderConfig } from "../lib/server/ai/types";
 
 const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
-const modelId = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const modelId = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").replace(/^models\//, "");
 
 const provider: ProviderConfig = { id: "check", type: "google", name: "Google Gemini", baseUrl: process.env.GEMINI_BASE_URL || null, apiKey };
 const model: ModelConfig = {

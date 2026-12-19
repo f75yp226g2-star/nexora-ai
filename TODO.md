@@ -5,7 +5,7 @@ What remains before a production launch, in rough priority order. Completed work
 
 ## Needs real credentials (verify before launch)
 - [ ] **Live Gemini conversation.** Set `GEMINI_API_KEY`, then run `npm run gemini:check` (or
-      Admin → AI providers → Google Gemini → Test connection). Confirm that Gemini 2.5 Flash is
+      Admin → AI providers → Google Gemini → Test connection). Confirm that Gemini 3.5 Flash-Lite is
       still on the free tier for your key.
 - [ ] **Live provider calls.** Anthropic, OpenAI and Gemini are tested only for request and
       response wire format against local servers. Add real keys in Admin → AI providers, run

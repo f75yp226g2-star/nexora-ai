@@ -77,7 +77,7 @@ If your database box has a different name than `Postgres`, use that name instead
 1. In the website, open **Admin** (top menu) → **AI providers**.
 2. On **Google Gemini** (it says "Using server environment variable GEMINI_API_KEY"), click
    **Test connection**. You should see "Connected. … models available." and "A test message to
-   Gemini 2.5 Flash was answered."
+   Gemini 3.5 Flash-Lite was answered."
 3. Go back to the chat and send a message, in any language. The answer streams in from Gemini.
 
 Forgot the key in step 3? Add `GEMINI_API_KEY` under **Variables** now, or click **Replace API

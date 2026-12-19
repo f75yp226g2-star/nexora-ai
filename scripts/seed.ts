@@ -24,13 +24,18 @@ const CLAUDE_MODELS = [
   { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", inP: 0.1, outP: 0.5, def: false, order: 30, maxOut: 16000 },
 ];
 
+// Model ids are stored without the API's "models/" prefix (the SDK adds it): this is
+// models/gemini-3.5-flash-lite in Google's model list.
 const GEMINI_MODELS = [
-  { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", def: true, order: 1, maxOut: 8192 },
+  { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite", def: true, order: 1, maxOut: 8192 },
   { id: "gemini-2.5-flash-lite", name: "Gemini 2.5 Flash-Lite", def: false, order: 2, maxOut: 8192 },
 ];
 
 /** Marker so Gemini is made the default once; later admin choices are respected. */
 const GEMINI_DEFAULT_MARK = "seed.gemini_default_applied";
+/** Earlier installs were seeded with gemini-2.5-flash as default; it is replaced once by the model above. */
+const REPLACED_GEMINI_MODEL = "gemini-2.5-flash";
+const GEMINI_REPLACE_MARK = "seed.gemini_3_5_flash_lite_applied";
 
 async function main() {
   await asSystem(async (tx) => {
@@ -85,6 +90,24 @@ async function main() {
         await tx.query("INSERT INTO platform_settings (key, value) VALUES ($1, 'true'::jsonb)", [GEMINI_DEFAULT_MARK]);
         console.log(`default chat model: ${def.id}`);
       }
+    }
+
+    // One-time upgrade of installs seeded before: if the default is still the previously seeded
+    // gemini-2.5-flash, move the default to the new model and switch the old one off. If an admin
+    // chose another default meanwhile, that choice is kept.
+    const replaced = await one(tx, "SELECT 1 FROM platform_settings WHERE key = $1", [GEMINI_REPLACE_MARK]);
+    if (!replaced) {
+      const def = GEMINI_MODELS.find((m) => m.def)!;
+      const target = await one<{ id: string }>(
+        tx, "SELECT id FROM models WHERE provider_id = $1 AND model_id = $2 AND kind = 'chat'", [ids.google, def.id]);
+      const old = await one<{ id: string; is_default: boolean }>(
+        tx, "SELECT id, is_default FROM models WHERE provider_id = $1 AND model_id = $2 AND kind = 'chat'", [ids.google, REPLACED_GEMINI_MODEL]);
+      if (target && old?.is_default) {
+        await tx.query("UPDATE models SET is_default = false, enabled = false WHERE id = $1", [old.id]);
+        await tx.query("UPDATE models SET is_default = true, enabled = true WHERE id = $1", [target.id]);
+        console.log(`default chat model: ${REPLACED_GEMINI_MODEL} → ${def.id} (old model disabled)`);
+      }
+      if (target) await tx.query("INSERT INTO platform_settings (key, value) VALUES ($1, 'true'::jsonb)", [GEMINI_REPLACE_MARK]);
     }
   });
   console.log("seed complete. Configure API keys via env vars or Admin → Providers.");

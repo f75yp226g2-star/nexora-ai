@@ -37,7 +37,7 @@ export function startMockGemini(port = 0, apiKey = "gemini-test-key"): Promise<G
       }
       if (req.method === "GET" && req.url?.startsWith("/v1/models")) {
         json(res, 200, { models: [
-          { name: "models/gemini-2.5-flash", displayName: "Gemini E2E Flash", supportedGenerationMethods: ["generateContent", "countTokens"] },
+          { name: "models/gemini-3.5-flash-lite", displayName: "Gemini E2E Flash", supportedGenerationMethods: ["generateContent", "countTokens"] },
           { name: "models/text-embedding-004", displayName: "Embedding", supportedGenerationMethods: ["embedContent"] },
         ] });
         return;

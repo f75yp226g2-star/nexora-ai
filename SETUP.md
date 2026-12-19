@@ -58,7 +58,10 @@ account promotes it.
 ### Google Gemini (default provider)
 
 Gemini runs through Google's official Gen AI SDK (`@google/genai`). After `npm run db:seed`,
-**Gemini 2.5 Flash** is the default chat model and **Gemini 2.5 Flash-Lite** is also enabled.
+**Gemini 3.5 Flash-Lite** (`models/gemini-3.5-flash-lite`) is the default chat model and
+**Gemini 2.5 Flash-Lite** is also enabled. On an install seeded earlier with Gemini 2.5 Flash as
+default, the next start (or `npm run db:seed`) moves the default to Gemini 3.5 Flash-Lite once
+and switches Gemini 2.5 Flash off, unless an admin had already picked another default.
 Google offers both on the Gemini API free tier.
 
 **Where to put the key.** Use one of these places. A key entered in Admin wins over the
@@ -78,7 +81,7 @@ accepted as an older name; `GEMINI_API_KEY` wins if both are set.
 **Check it works.**
 - In the app: **Admin → AI providers → Google Gemini → Test connection**. This lists your
   models and sends one short real chat message to the default Gemini model. It shows
-  "A test message to Gemini 2.5 Flash was answered" or the exact error.
+  "A test message to Gemini 3.5 Flash-Lite was answered" or the exact error.
 - From a terminal: `npm run gemini:check`. It holds a real streamed, multi-turn conversation
   (English, Arabic, Hebrew, French, Spanish), checks that earlier turns are remembered, and
   exits non-zero on failure. It makes about 6 small requests.
