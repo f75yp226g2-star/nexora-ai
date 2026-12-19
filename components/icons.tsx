@@ -43,6 +43,8 @@ export const Icon = {
   ThumbDown: (p: P) => <svg {...base(p.size)} className={p.className}><path d="M17 14V4h3v10h-3Zm0 0-4 7a2.5 2.5 0 0 1-2.5-2.5V15h-5a2 2 0 0 1-2-2.3l1.3-7A2 2 0 0 1 6.8 4H17" /></svg>,
   Share: (p: P) => <svg {...base(p.size)} className={p.className}><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>,
   Wave: (p: P) => <svg {...base(p.size)} strokeWidth={2.2} className={p.className}><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4" /></svg>,
+  MicOff: (p: P) => <svg {...base(p.size)} className={p.className}><path d="M15 10V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 5 2.2M5 11a7 7 0 0 0 11.3 5.5M19 11a7 7 0 0 1-.6 2.8M12 18v3M3 3l18 18" /></svg>,
+  Hand: (p: P) => <svg {...base(p.size)} className={p.className}><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5a6 6 0 0 1-4.6-2.2L3.5 15.5a1.5 1.5 0 0 1 2.3-1.9L8 16" /></svg>,
   Moon: (p: P) => <svg {...base(p.size)} className={p.className}><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" /></svg>,
 };
 

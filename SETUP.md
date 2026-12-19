@@ -175,8 +175,8 @@ start lock, and every end path resets it. It uses:
    (`https://` or `localhost`).
 2. **MediaRecorder fallback** where that is missing or unusable. This covers iOS with Siri &
    Dictation off, WebViews whose recognition never starts, and Firefox. The browser records
-   WebM/Opus or MP4/AAC (Safari), at most 60 s. Voice mode stops by itself after 1.4 s of
-   silence. The recording is posted to `POST /api/transcribe`:
+   WebM/Opus or MP4/AAC (Safari), at most 60 s. The recording is posted to
+   `POST /api/transcribe`:
    - the server checks the audio by its bytes;
    - the limit is 10 MB, 40 requests per hour, and it counts toward the daily token quota.
 
@@ -190,6 +190,56 @@ Transcription order on the server:
    sees translated.
 
 Nothing else is tried. In particular, no paid model is switched in.
+
+### Voice Mode
+The wave button (shown when the composer is empty) opens a full-screen voice conversation.
+Arabic or English is chosen in the modal; replies use short, spoken-style instructions (no
+Markdown, URLs or emoji). There are two transports, both behind the same UI:
+
+1. **Realtime (WebRTC, full duplex)** when `REALTIME_MODEL` and a key are set. The browser sends
+   its WebRTC offer to `POST /api/voice/realtime`. The server adds the instructions, voice and
+   key and posts it to `<REALTIME_API_URL>/realtime/calls`, then returns the answer SDP. The
+   key never reaches the browser. The provider detects speech (server VAD) and handles
+   interruptions; the client also mutes the remote audio the moment speech starts or Interrupt
+   is tapped.
+2. **Turn-by-turn** otherwise, or automatically if Realtime can't connect:
+   - in the browser: `AudioContext` + `AnalyserNode` RMS voice detection (adaptive noise floor,
+     about 120 ms onset and 750 ms silence) → `MediaRecorder` (MIME type picked at run time:
+     WebM/Opus, MP4/AAC on Safari) → `POST /api/voice/turn`;
+   - the server transcribes the audio (see above), runs a normal chat turn (same conversation,
+     quota, moderation and history), and streams NDJSON back: `transcript`, chat events, and
+     speech per sentence (`audio` from server TTS, or `say` for the device voice);
+   - playback is scheduled on the same `AudioContext`. If the user starts talking (a louder,
+     longer threshold while the assistant speaks, to ignore echo), playback is stopped and
+     cleared at once and the new speech becomes the next turn.
+
+Server speech: `TTS_API_URL` (OpenAI-compatible `/audio/speech`), else `GEMINI_TTS_MODEL` with
+the Google provider, else the device's `speechSynthesis`. The modal shows which is in use
+("Live", "Turn-based", "Device voice").
+
+States are `idle | connecting | listening | thinking | speaking | error`. An error is shown for
+1.8 s, then the session resumes listening (or goes idle if the microphone is gone). Closing the
+modal, unmounting the chat or leaving the page stops the microphone tracks, timers, recorder,
+peer connection and `AudioContext`. On iOS the `AudioContext` and speech synthesis are unlocked
+inside the tap that opens Voice Mode. Other controls: Mute, push-to-talk (hold the button or
+the space bar), Interrupt and End.
+
+Limits: `/api/voice/turn` 240 turns/hour, 10 MB / 60 s per turn; `/api/voice/realtime` 20
+sessions/hour. Both need the `voice` feature flag and count toward the daily quota.
+
+Tests: `npm run test:e2e` covers turn mode with the device voice. `npm run test:e2e:voice`
+covers Realtime over a real WebRTC connection (a second browser page plays the provider),
+server speech, fallback and barge-in. Start the app for it with:
+`REALTIME_MODEL=mock-realtime REALTIME_API_URL=http://127.0.0.1:4561/v1 REALTIME_API_KEY=voice-e2e-key TTS_API_URL=http://127.0.0.1:4561/v1/audio/speech TTS_API_KEY=voice-e2e-key`.
+
+### Profile pictures
+Users see the first letter of their registered name in a coloured circle (the colour is stable
+per account). In **Settings → Account** they can upload a picture: the browser crops it to a
+256 px square and re-encodes it to WebP or JPEG, which drops EXIF data such as location. The
+server accepts PNG, JPEG or WebP only, by magic bytes, up to 512 KB. It stores the picture
+encrypted (AES-256-GCM) in the `user_avatars` table (migration 005), so it needs no volume. It is
+served only to its owner, with a sandbox CSP and `nosniff`. Guests keep a neutral guest
+indicator and are told to sign in to set a picture. Deleting the account deletes the picture.
 
 ### User preferences
 

@@ -12,6 +12,7 @@
     "create-admin": "tsx --conditions=react-server --env-file-if-exists=.env scripts/create-admin.ts",
     "test": "vitest run",
     "test:e2e": "tsx tests/e2e/run.ts",
+    "test:e2e:voice": "tsx tests/e2e/voice.ts",
     "gemini:check": "tsx --conditions=react-server --env-file-if-exists=.env scripts/gemini-check.ts",
     "test:all": "npm run typecheck && npm test && npm run test:e2e"
   },

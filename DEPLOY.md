@@ -130,6 +130,20 @@ Done. Every time you push changes to GitHub, Railway rebuilds and updates the si
   speech-to-text service instead, set `TRANSCRIPTION_API_URL` (a full OpenAI-compatible
   `/audio/transcriptions` URL), `TRANSCRIPTION_API_KEY` and optionally `TRANSCRIPTION_MODEL`.
   The microphone needs `https://` (Railway domains already are).
+- **Voice Mode (wave button):** works with no extra variables (turn-by-turn with the device's
+  voice). For natural server speech, add `TTS_API_URL=https://api.openai.com/v1/audio/speech` +
+  `TTS_API_KEY`, or `GEMINI_TTS_MODEL` to use your Gemini key. For full-duplex Realtime, add
+  `REALTIME_MODEL` (e.g. `gpt-realtime`) + `REALTIME_API_KEY` (or `OPENAI_API_KEY`). These are
+  paid OpenAI features, so set them only if you want that. Railway notes:
+  - Railway has no serverless time limit; a voice turn is one streamed HTTP response (usually
+    a few seconds). Keep the service's request timeout above 60 s if you put a proxy in front.
+  - Realtime audio goes directly between the browser and the provider over WebRTC. Railway
+    only carries the short offer/answer exchange, so it adds no bandwidth or CPU per minute
+    of conversation.
+  - Memory: a turn buffers at most 10 MB of audio plus the reply's speech, freed when the turn
+    ends. 512 MB of RAM is enough for small teams; raise it for many concurrent voice users.
+  - Profile pictures are stored in PostgreSQL (migration 005 runs automatically at start), so
+    they survive redeploys without a volume.
 - **Optional extras:** `TAVILY_API_KEY` or `BRAVE_SEARCH_API_KEY` for web search with sources;
   `CLAMAV_HOST` for virus scanning of uploads. See SETUP.md.
 - **Another host?** The `Dockerfile` works on any Docker host (Render, Fly.io, a VPS). Give it a

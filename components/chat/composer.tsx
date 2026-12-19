@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n-provider";
 import { Icon } from "../icons";
 import { Spinner } from "../ui";
-import { synthesisSupported } from "@/lib/client/speech";
 import { useMicrophone } from "./use-microphone";
 import { LOCALE_BCP47 } from "@/lib/i18n/config";
 import { ACCEPT_ATTR } from "@/lib/upload-rules";
@@ -37,6 +36,10 @@ type Props = {
   onRemoveAttachment: (id: string) => void;
   /** `voice`: sent from voice mode, so the reply is read aloud. */
   onSend: (text: string, opts?: { voice?: boolean }) => void;
+  /** Opens full-screen Voice Mode; must be called synchronously from the click (iOS audio unlock). */
+  onVoiceMode?: () => void;
+  /** Voice Mode is open: the composer's own microphone stays off. */
+  voiceActive?: boolean;
   onStop: () => void;
   onError: (code: string) => void;
   /** Selected chat model; recordings are transcribed by its provider when no speech engine exists. */
@@ -62,7 +65,7 @@ export function Composer(p: Props) {
   const sending = useRef(false);
 
   useEffect(() => {
-    setSpeakOk(synthesisSupported());
+    setSpeakOk(Boolean(navigator.mediaDevices?.getUserMedia) && (typeof MediaRecorder !== "undefined" || typeof RTCPeerConnection !== "undefined"));
   }, []);
   useEffect(() => {
     if (!p.busy) sending.current = false;
@@ -183,7 +186,7 @@ export function Composer(p: Props) {
     p.reasoning && p.canReason && !p.imageMode && { key: "reason", icon: <Icon.Brain size={14} />, label: t("chat.reasoning"), off: () => p.onReasoning(false) },
   ].filter(Boolean) as { key: string; icon: React.ReactNode; label: string; off: () => void }[];
 
-  const voiceMode = p.canVoice && mic.supported && speakOk;
+  const voiceMode = p.canVoice && Boolean(p.onVoiceMode) && speakOk;
   const placeholder = mic.state === "processing" ? t("chat.transcribing") : listening ? t("chat.listening") : p.imageMode ? t("chat.imagePlaceholder") : t("chat.placeholder");
 
   return (
@@ -344,17 +347,17 @@ export function Composer(p: Props) {
           ) : !hasContent && voiceMode && !p.imageMode ? (
             <button
               type="button"
-              className={`mic-btn mic-btn-solid icon-btn !h-10 !w-10 shrink-0 ${micClass("voice")}`}
-              data-mic-state={mic.mode === "voice" ? mic.state : "idle"}
-              onClick={() => toggleMic("voice")}
-              disabled={p.disabled || listening === "dictate" || (mic.mode === "voice" && mic.state === "processing")}
-              aria-pressed={listening === "voice"}
-              aria-busy={mic.mode === "voice" && mic.state === "processing"}
-              aria-label={listening === "voice" ? t("chat.stopListening") : t("chat.voiceMode")}
-              title={listening === "voice" ? t("chat.stopListening") : t("chat.voiceMode")}
+              className="mic-btn mic-btn-solid icon-btn !h-10 !w-10 shrink-0"
+              data-testid="voice-mode-open"
+              onClick={() => {
+                mic.cancel();
+                p.onVoiceMode?.();
+              }}
+              disabled={p.disabled || listening === "dictate" || p.voiceActive}
+              aria-label={t("chat.voiceMode")}
+              title={t("chat.voiceMode")}
             >
-              {mic.mode === "voice" && mic.state === "listening" && <span className="mic-ring" aria-hidden />}
-              {mic.mode === "voice" && mic.state === "processing" ? <Spinner /> : <Icon.Wave size={18} />}
+              <Icon.Wave size={18} />
             </button>
           ) : (
             <button

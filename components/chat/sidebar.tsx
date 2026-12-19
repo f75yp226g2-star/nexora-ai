@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { useI18n } from "../i18n-provider";
 import { Icon, Logo } from "../icons";
 import { Menu } from "../ui";
+import { Avatar } from "../avatar";
 import type { ConversationSummary, PublicUser } from "@/lib/types";
 import type { DictKey } from "@/lib/i18n/locales/en";
 
@@ -143,9 +144,7 @@ export function Sidebar(p: Props) {
             triggerClassName="!h-auto !w-full !justify-start gap-2.5 !rounded-lg px-2 py-1.5 text-start"
             trigger={
               <>
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${p.user.isGuest ? "bg-soft text-muted" : "bg-accent text-white"}`} aria-hidden>
-                  {p.user.isGuest ? <Icon.Ghost size={16} /> : (name || "?").trim().charAt(0).toUpperCase()}
-                </span>
+                <Avatar user={p.user} size={32} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-fg" dir="auto">{name}</span>
                   <span className="block truncate text-xs text-muted" dir={p.user.isGuest ? undefined : "ltr"}>{p.user.isGuest ? t("guest.temporary") : p.user.email}</span>

@@ -29,6 +29,20 @@ honestly. Report vulnerabilities privately to the operator of your deployment.
 | Client IP integrity | `scripts/ip-guard.cjs` stamps the TCP peer into `X-Forwarded-For`; only the configured number of trusted proxy hops is honoured | `scripts/ip-guard.cjs`, `lib/server/api.ts` |
 | Auditability | audit log of sign-ins, security changes, admin actions (with IP); error events | `lib/server/log.ts`, Admin → Audit log |
 
+## Voice Mode and profile pictures
+- **Keys:** Realtime, TTS and transcription keys are server-only env vars. The browser gets
+  `/api/voice/config` (mode, voice names), never a key. For Realtime, the server makes the
+  provider call with the key and returns only the answer SDP.
+- **Abuse limits:** `/api/voice/turn` 240/hour, `/api/voice/realtime` 20/hour per user, audio
+  ≤ 10 MB / 60 s checked by magic bytes; both count toward the daily quota and run the normal
+  chat moderation. They need the `voice` feature flag.
+- **Prompt injection:** a spoken transcript is a normal user message; the voice rules only
+  change the reply style.
+- **Avatars:** PNG/JPEG/WebP by magic bytes only (SVG/HTML rejected), ≤ 512 KB, encrypted at
+  rest, protected by RLS (`user_id = app_user_id()`), served to the owner only with
+  `Content-Security-Policy: sandbox` and `nosniff`. Re-encoded in the browser (EXIF dropped).
+  Guests cannot upload one (403). Rate limit 20 uploads/hour.
+
 ## Known limitations / accepted trade-offs
 
 - **Account enumeration at registration**: registering an existing email returns `email_taken`

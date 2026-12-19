@@ -34,6 +34,23 @@ const schema = z.object({
   TRANSCRIPTION_API_KEY: z.string().optional(),
   /** Model name for /audio/transcriptions requests (default whisper-1). */
   TRANSCRIPTION_MODEL: z.string().optional(),
+  /**
+   * Voice Mode, full-duplex: OpenAI Realtime over WebRTC. Off unless REALTIME_MODEL is set
+   * (it is billed per audio minute). The key stays on the server: the browser's SDP offer is
+   * exchanged by /api/voice/realtime, and only audio flows directly between browser and provider.
+   */
+  REALTIME_MODEL: z.string().optional(),
+  REALTIME_API_KEY: z.string().optional(),
+  REALTIME_API_URL: z.string().url().optional(),
+  REALTIME_VOICE: z.string().optional(),
+  /** Voice Mode, turn-based: server text-to-speech (OpenAI-compatible /audio/speech, full URL). */
+  TTS_API_URL: z.string().url().optional(),
+  TTS_API_KEY: z.string().optional(),
+  TTS_MODEL: z.string().optional(),
+  TTS_VOICE: z.string().optional(),
+  /** …or Gemini text-to-speech with the Gemini key (e.g. gemini-2.5-flash-preview-tts). */
+  GEMINI_TTS_MODEL: z.string().optional(),
+  GEMINI_TTS_VOICE: z.string().optional(),
   ERROR_WEBHOOK_URL: z.string().url().optional(),
   TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 });

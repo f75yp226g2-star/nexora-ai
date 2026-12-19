@@ -274,6 +274,29 @@ The e2e suite drives a real browser through:
 - usage recording;
 - data export and account deletion.
 
+### Voice Mode and profile pictures
+- **Voice Mode** (`components/chat/voice-mode.tsx`, `lib/client/voice-session.ts`): a
+  full-screen modal with an orb and waveform driven by the real input/output level. It has an
+  ar/en toggle, voice choice, Mute, push-to-talk, Interrupt and End.
+  - Realtime over WebRTC (`/api/voice/realtime`, the server mints the session) when configured.
+  - Otherwise, or after a failure, turn-by-turn: RMS VAD → `MediaRecorder` →
+    `/api/voice/turn`, which does STT + chat + per-sentence TTS, streamed.
+  - Barge-in stops and clears playback immediately.
+  - Explicit state machine, a 1.8 s error reset, and full cleanup on close, unmount and
+    pagehide.
+  - The chat route's core moved to `lib/server/chat-turn.ts`, so voice turns share auth,
+    quota, moderation and persistence with typed chat.
+- **Profile pictures:** a coloured initial by default; upload, change or remove in Settings →
+  Account (stored encrypted in Postgres, migration 005); guests keep the guest indicator.
+- **Verified:**
+  - unit tests (VAD, sentence splitting, WAV, avatar helpers): 164 total;
+  - `npm run test:e2e`: 22 checks, now including avatar and turn-mode Voice Mode;
+  - `npm run test:e2e:voice`: Realtime with a real WebRTC peer, fallback, server speech, and
+    barge-in measured at about 300 ms;
+  - mobile layout check (14 locales × 2 phones).
+- **Not verified live:** no real Realtime, TTS or STT key was available; real providers'
+  latency and voices were not tested.
+
 ## Not verified live
 No real AI provider, SMTP server, ClamAV daemon or search API key was available in the
 development environment, so these were not exercised against the real services. See TODO.md.

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useI18n } from "../i18n-provider";
 import { Icon } from "../icons";
-import { Alert, Field, LanguageSelect, Toggle } from "../ui";
+import { Alert, Field, LanguageSelect, Spinner, Toggle } from "../ui";
+import { Avatar, announceAvatar, removeAvatar, uploadAvatar } from "../avatar";
 import { usePreferences } from "../preferences-provider";
 import { api } from "@/lib/client/api";
 import { leaveSession } from "@/lib/client/session";
@@ -154,6 +155,7 @@ export function AccountPanel({ boot }: { boot: Bootstrap }) {
   return (
     <div className="space-y-4">
       {status && <Alert kind={status.kind}>{status.text}</Alert>}
+      <AvatarField boot={boot} onDone={done} />
       {!boot.user.isGuest && <Field label={t("auth.email")}><input className="input opacity-70" value={boot.user.email} readOnly dir="ltr" /></Field>}
       <Field label={t("auth.displayName")}>
         <div className="flex gap-2">
@@ -189,6 +191,68 @@ export function SessionActions({ isGuest }: { isGuest: boolean }) {
           <>
             <button type="button" className="btn" disabled={busy} onClick={() => leave("/login")}>{t("nav.switchAccount")}</button>
             <button type="button" className="btn" disabled={busy} onClick={() => leave("/")}>{t("nav.signOut")}</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Profile picture: upload / change / remove; guests are told to sign in first. */
+function AvatarField({ boot, onDone }: { boot: Bootstrap; onDone: (ok: boolean, e?: unknown) => void }) {
+  const { t } = useI18n();
+  const user = boot.user;
+  const [url, setUrl] = useState(user.avatarUrl);
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const apply = (next: string | null) => {
+    user.avatarUrl = next;
+    setUrl(next);
+    announceAvatar(user.id, next);
+  };
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      apply(await uploadAvatar(file));
+      onDone(true);
+    } catch (e) {
+      onDone(false, e);
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
+    }
+  };
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await removeAvatar();
+      apply(null);
+      onDone(true);
+    } catch (e) {
+      onDone(false, e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex items-center gap-4" data-testid="avatar-field">
+      <Avatar user={{ ...user, avatarUrl: url }} size={64} />
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="text-sm font-medium">{t("settings.avatar")}</div>
+        {user.isGuest ? (
+          <p className="text-xs text-muted">{t("settings.avatarGuest")}</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>
+                {busy ? <Spinner /> : null} {url ? t("settings.avatarChange") : t("settings.avatarUpload")}
+              </button>
+              {url && <button type="button" className="btn" disabled={busy} onClick={remove}>{t("settings.avatarRemove")}</button>}
+            </div>
+            <p className="text-xs text-muted">{t("settings.avatarHelp")}</p>
+            <input ref={input} type="file" className="sr-only" tabIndex={-1} aria-label={t("settings.avatarUpload")}
+              accept="image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif" onChange={(e) => void pick(e.target.files?.[0])} />
           </>
         )}
       </div>

@@ -11,6 +11,7 @@ import { Sidebar } from "./sidebar";
 import { MessageView } from "./message-view";
 import { Composer, type Uploading } from "./composer";
 import { ModelPicker } from "./model-picker";
+import { useVoiceMode } from "./voice-mode";
 import { api, ApiError, ndjson, rawApi } from "@/lib/client/api";
 import { speak, stopSpeaking, synthesisSupported } from "@/lib/client/speech";
 import { detectScriptLocale, LOCALE_BCP47 } from "@/lib/i18n/config";
@@ -437,6 +438,40 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
     void streamChat({ text, files });
   };
 
+  // ---- Voice Mode: each spoken turn is a normal chat turn (same conversation, quota, moderation) ----
+  const voice = useVoiceMode(locale, {
+    context: () => ({
+      modelId,
+      edition,
+      conversationId: ephemeral ? null : activeId,
+      temporary: ephemeral,
+      history: messages.filter((m) => m.content && m.status !== "error").map((m) => ({ role: m.role, content: m.content })),
+    }),
+    onTurnStart: (st) => {
+      if (st.conversationId && !activeId) {
+        setActiveId(st.conversationId);
+        history.replaceState(null, "", `/chat/${st.conversationId}${location.search}`);
+        const summary: ConversationSummary = { id: st.conversationId, title: st.title ?? "", archived: false, pinned: false, updated_at: new Date().toISOString() };
+        setConversations((cs) => [summary, ...cs.filter((c) => c.id !== summary.id)]);
+      }
+    },
+    onTurnEnd: (te2) => {
+      if (!te2.userText && !te2.assistantText) return;
+      const persisted = te2.persisted && !ephemeral;
+      const msgs: ChatMsg[] = [];
+      if (te2.userText) msgs.push({ id: te2.start?.userMessageId ?? tempId(), role: "user", content: te2.userText, attachments: [], sources: [], status: "complete", persisted: persisted && Boolean(te2.start?.userMessageId) });
+      if (te2.assistantText || te2.status === "error") {
+        msgs.push({
+          id: te2.start?.assistantMessageId ?? tempId(), role: "assistant", content: te2.assistantText, attachments: [], sources: [],
+          status: te2.status, persisted: persisted && Boolean(te2.start?.assistantMessageId), modelLabel: te2.start?.model.name ?? model?.name,
+        });
+      }
+      stickToBottom.current = true;
+      setMessages((ms) => [...ms, ...msgs]);
+      if (persisted && activeId) setConversations((cs) => cs.map((c) => (c.id === activeId ? { ...c, updated_at: new Date().toISOString() } : c)));
+    },
+  });
+
   const regenerate = () => {
     const lastUserIdx = messages.map((m) => m.role).lastIndexOf("user");
     if (lastUserIdx < 0) return;
@@ -685,6 +720,12 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
             onFiles={(f) => void uploadFiles(f)}
             onRemoveAttachment={removeAttachment}
             onSend={send}
+            onVoiceMode={() => {
+              stopSpeaking();
+              setSpeakingId(null);
+              voice.start();
+            }}
+            voiceActive={voice.open}
             onStop={() => abortRef.current?.abort()}
             onError={(code) => setBanner(te(code === "mic_denied" && /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? "mic_denied_ios" : code))}
             prefill={prefill}
@@ -694,6 +735,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
         </div>
       </main>
 
+      {voice.modal}
       <RenameDialog target={renameTarget} onClose={() => setRenameTarget(null)} onSave={(c, title) => { void updateConversation(c, { title }); setRenameTarget(null); }} />
       <Dialog open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} title={t("common.delete")}>
         <p className="text-sm">{t("chat.deleteConfirm")}</p>

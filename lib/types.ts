@@ -18,6 +18,8 @@ export type PublicUser = {
   preferences: UserPreferences;
   /** Guest session (no email/password; removed after inactivity). */
   isGuest: boolean;
+  /** Custom profile picture (versioned URL), or null to show the first letter of the name. */
+  avatarUrl: string | null;
 };
 
 export type PublicModel = {

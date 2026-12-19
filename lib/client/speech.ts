@@ -1,5 +1,7 @@
 "use client";
 
+import { speakableText } from "@/lib/voice-text";
+
 /* Browser speech APIs (Web Speech). Features are shown only where the browser supports them. */
 
 type Recognition = {
@@ -32,19 +34,7 @@ export function createRecognition(lang: string): Recognition | null {
   return r;
 }
 
-/** Strip Markdown so speech reads naturally. */
-export function speakableText(md: string): string {
-  return md
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/\$\$[\s\S]*?\$\$/g, " ")
-    .replace(/[#>*_~|]+/g, " ")
-    .replace(/\[(\d+)\]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+export { speakableText };
 
 export function speak(text: string, lang: string, onEnd: () => void) {
   const synth = window.speechSynthesis;

@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { chromium, type APIRequestContext, type Page } from "playwright";
 import { startMockOpenAI } from "./mock-openai";
 import { startMockGemini, TINY_PNG } from "./mock-gemini";
+import { FAKE_MIC } from "./fake-mic";
 
 const BASE = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL;
@@ -54,6 +55,17 @@ async function pickModel(page: Page, name: string, provider: string) {
   const item = page.getByRole("menuitemradio").filter({ has: page.getByText(name, { exact: true }) }).filter({ has: page.getByText(provider, { exact: true }) });
   await item.click();
   await page.getByRole("button", { name: /^Model: / }).and(page.locator(`[aria-expanded=false]`)).waitFor();
+}
+
+/** Poll an attribute until it has the wanted value (states change faster than events can be awaited). */
+async function waitAttr(page: Page, selector: string, attr: string, want: string | RegExp, timeout = 10_000) {
+  const t0 = Date.now();
+  for (;;) {
+    const v = await page.locator(selector).first().getAttribute(attr).catch(() => null);
+    if (v !== null && (typeof want === "string" ? v === want : want.test(v))) return v;
+    if (Date.now() - t0 > timeout) throw new Error(`${selector}[${attr}] stayed ${v}, expected ${want}`);
+    await page.waitForTimeout(50);
+  }
 }
 
 async function main() {
@@ -417,6 +429,130 @@ async function main() {
     assert.equal((await notAudio.json()).error, "audio_unsupported");
     ok("microphone: recorder fallback transcribes via /api/transcribe; lock blocks double start; denied permission and stuck/erroring speech engines reset to idle after a 1.8 s error state");
 
+    // --- Avatar: first letter of the registered name by default; custom picture overrides it ---
+    await call(userCtx.request, "PATCH", "/api/account", { displayName: "zara e2e" });
+    const ap = await userCtx.newPage();
+    ap.on("pageerror", (e) => errors.push(e.message));
+    await ap.goto(`${BASE}/chat`);
+    await ap.waitForLoadState("networkidle");
+    const initial = ap.locator("[data-avatar=initial]").first();
+    assert.equal(await initial.textContent(), "Z", "initial of the registered name");
+    assert.match((await initial.getAttribute("style")) ?? "", /background/, "coloured circle");
+    assert.equal(await ap.locator("[data-avatar=guest]").count(), 0, "signed-in users never see the guest icon");
+    await ap.getByRole("button", { name: "Menu", exact: true }).click();
+    await ap.getByRole("menuitem", { name: "Settings", exact: true }).click();
+    const sd = ap.getByRole("dialog");
+    await sd.getByRole("tab", { name: /Account/ }).click();
+    await sd.getByTestId("avatar-field").waitFor();
+    await sd.getByLabel("Upload photo").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from(TINY_PNG, "base64") });
+    await sd.getByRole("button", { name: "Change photo" }).waitFor({ timeout: 10_000 });
+    await ap.waitForFunction(() => document.querySelectorAll("img[data-avatar=image]").length >= 2); // settings + sidebar, without reload
+    const src = await ap.locator("img[data-avatar=image]").first().getAttribute("src");
+    assert.match(src ?? "", /^\/api\/account\/avatar\?v=/);
+    const pic = await userCtx.request.get(`${BASE}${src}`);
+    assert.equal(pic.status(), 200);
+    assert.match(pic.headers()["content-type"] ?? "", /^image\/(webp|jpeg)$/, "re-encoded in the browser (EXIF dropped)");
+    assert.match(pic.headers()["content-security-policy"] ?? "", /sandbox/);
+    assert.equal(pic.headers()["x-content-type-options"], "nosniff");
+    await ap.reload();
+    await ap.locator("img[data-avatar=image]").first().waitFor();
+    await ap.getByRole("button", { name: "Menu", exact: true }).click();
+    await ap.getByRole("menuitem", { name: "Settings", exact: true }).click();
+    await sd.getByRole("tab", { name: /Account/ }).click();
+    await sd.getByRole("button", { name: "Remove photo" }).click();
+    await sd.getByRole("button", { name: "Upload photo" }).waitFor();
+    await ap.waitForFunction(() => document.querySelectorAll("img[data-avatar=image]").length === 0);
+    assert.equal(await ap.locator("[data-avatar=initial]").first().textContent(), "Z");
+    assert.equal((await userCtx.request.get(`${BASE}/api/account/avatar`)).status(), 404);
+    const svg = await userCtx.request.put(`${BASE}/api/account/avatar`, {
+      headers: { "x-csrf-token": await csrf(userCtx.request), origin: BASE },
+      multipart: { avatar: { name: "x.png", mimeType: "image/png", buffer: Buffer.from("<svg onload=alert(1)>") } },
+    });
+    assert.equal(svg.status(), 415);
+    assert.equal((await svg.json()).error, "avatar_invalid");
+    await ap.close();
+    ok("avatar: coloured initial by default, upload overrides it everywhere at once, survives reload, remove restores the initial; SVG/HTML rejected");
+
+    // --- Voice Mode (turn-based): VAD → /api/voice/turn → STT + chat + speech; mute, interrupt, cleanup ---
+    const vcfg = await call(userCtx.request, "GET", "/api/voice/config");
+    assert.deepEqual([vcfg.mode, vcfg.tts], ["turn", "browser"], "no realtime/TTS keys here: turn mode with device voice, and the UI says so");
+    const vp = await userCtx.newPage();
+    vp.on("pageerror", (e) => errors.push(e.message));
+    await vp.addInitScript(FAKE_MIC);
+    await vp.goto(`${BASE}/chat`);
+    await vp.waitForLoadState("networkidle");
+    await pickModel(vp, model.display_name, "E2E mock");
+    await vp.getByTestId("voice-mode-open").dblclick(); // double tap opens one session
+    const VM = "[data-testid=voice-mode]";
+    await waitAttr(vp, VM, "data-state", "listening");
+    assert.equal(await vp.evaluate(() => (window as unknown as { __gum: number }).__gum), 1, "one microphone request");
+    assert.equal(await vp.getByTestId("voice-transport").textContent(), "Device voice");
+    await vp.waitForTimeout(600); // noise calibration
+    const vBefore = mock.requests.length;
+    await vp.evaluate(() => (window as unknown as { __talk: (on: boolean) => void }).__talk(true));
+    await waitAttr(vp, VM, "data-level", /^(0\.[1-9]|1)/, 3000); // orb follows the real input level
+    await vp.waitForTimeout(1200);
+    await vp.evaluate(() => (window as unknown as { __talk: (on: boolean) => void }).__talk(false));
+    await waitAttr(vp, VM, "data-state", /thinking|speaking/, 5000);
+    await vp.locator(`${VM} [data-role=user]`).getByText("voice transcript ok").waitFor({ timeout: 10_000 });
+    await vp.locator(`${VM} [data-role=assistant]`).getByText("Echo: voice transcript ok").waitFor({ timeout: 10_000 });
+    const vReqs = mock.requests.slice(vBefore);
+    assert.ok(vReqs.some((r) => r.path === "/v1/audio/transcriptions"), "speech was transcribed on the server");
+    const vChat = vReqs.find((r) => r.path === "/v1/chat/completions")?.body as { messages: { role: string; content: string }[] } | undefined;
+    assert.ok(vChat, "the transcript went through the normal chat pipeline");
+    assert.match(vChat!.messages.find((m) => m.role === "system")!.content, /Voice mode[\s\S]*Speak English/, "concise spoken-style instructions");
+    await vp.waitForURL(/\/chat\/[0-9a-f-]{36}/);
+    await waitAttr(vp, VM, "data-state", "listening", 20_000); // back to listening after the reply is spoken
+    // Mute: speaking is ignored.
+    await vp.getByRole("button", { name: "Mute microphone" }).click();
+    await vp.getByTestId("voice-state-label").getByText("Microphone muted").waitFor();
+    const mBefore = mock.requests.length;
+    await vp.evaluate(() => (window as unknown as { __talk: (on: boolean) => void }).__talk(true));
+    await vp.waitForTimeout(1300);
+    await vp.evaluate(() => (window as unknown as { __talk: (on: boolean) => void }).__talk(false));
+    await vp.waitForTimeout(1200);
+    assert.equal(mock.requests.length, mBefore, "nothing sent while muted");
+    await vp.getByRole("button", { name: "Unmute microphone" }).click();
+    // Interrupt: a new turn is cut off by the button and the session goes straight back to listening.
+    // (The mock answers instantly, so this one request is held back to have something to interrupt.)
+    let heldTurn = false;
+    await vp.route("**/api/voice/turn", async (r) => {
+      heldTurn = true;
+      await new Promise((res) => setTimeout(res, 4000));
+      await r.continue().catch(() => {});
+    });
+    await vp.evaluate(() => (window as unknown as { __talk: (on: boolean) => void }).__talk(true));
+    await vp.waitForTimeout(1000);
+    await vp.evaluate(() => (window as unknown as { __talk: (on: boolean) => void }).__talk(false));
+    await waitAttr(vp, VM, "data-state", /thinking|speaking/, 5000);
+    await vp.getByRole("button", { name: "Interrupt" }).click();
+    await waitAttr(vp, VM, "data-state", "listening", 2000);
+    assert.ok(heldTurn);
+    await vp.unroute("**/api/voice/turn");
+    // End: modal closes, every microphone track is stopped, and the turns are in the chat.
+    await vp.getByRole("button", { name: "End voice mode" }).click();
+    await vp.locator(VM).waitFor({ state: "detached" });
+    assert.ok(await vp.evaluate(() => (window as unknown as { __micTracks: MediaStreamTrack[] }).__micTracks.every((t) => t.readyState === "ended")), "microphone released");
+    await vp.getByText("Echo: voice transcript ok").first().waitFor();
+    await vp.reload();
+    await vp.getByText("Echo: voice transcript ok").first().waitFor({ timeout: 10_000 });
+    await vp.close();
+    // Denied microphone: red error for 1.8 s, then idle — never stuck.
+    const vd = await userCtx.newPage();
+    vd.on("pageerror", (e) => errors.push(e.message));
+    await vd.addInitScript("navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));");
+    await vd.goto(`${BASE}/chat`);
+    await vd.waitForLoadState("networkidle");
+    await vd.getByTestId("voice-mode-open").click();
+    await waitAttr(vd, VM, "data-state", "error", 5000);
+    await vd.locator(VM).getByRole("alert").getByText(/Microphone access is blocked/).waitFor();
+    const tErr = Date.now();
+    await waitAttr(vd, VM, "data-state", "idle", 4000);
+    assert.ok(Date.now() - tErr > 1200, "error stays visible ~1.8 s");
+    await vd.getByRole("button", { name: "End voice mode" }).click();
+    await vd.close();
+    ok("voice mode: VAD detects speech, server transcribes + answers in the same chat with spoken-style rules; live level drives the orb; mute, interrupt and end work; mic released; denied mic resets from error");
+
     // --- Isolation between users ---
     const other = await browser.newContext();
     const otherPage = await other.newPage();
@@ -483,6 +619,12 @@ async function main() {
       headers: { "x-csrf-token": await csrf(anon.request), origin: BASE },
     });
     assert.equal((await guestPw.json()).error, "guest_not_allowed");
+    const guestPic = await anon.request.put(`${BASE}/api/account/avatar`, {
+      headers: { "x-csrf-token": await csrf(anon.request), origin: BASE },
+      multipart: { avatar: { name: "me.png", mimeType: "image/png", buffer: Buffer.from(TINY_PNG, "base64") } },
+    });
+    assert.equal(guestPic.status(), 403, "guests cannot set a profile picture");
+    assert.equal(await gate.locator("[data-avatar=guest]").count() >= 1, true, "guests keep the guest indicator");
     const guestBox = gate.locator("textarea").first();
     await guestBox.fill("hello as a guest");
     await guestBox.press("Enter");
