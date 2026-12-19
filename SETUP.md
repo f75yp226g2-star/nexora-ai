@@ -168,6 +168,29 @@ The first enabled image model is used. `/api/images` returns `image_model_missin
 - **Feedback:** `POST /api/messages/:id/feedback` with `{ rating: 1 | -1 | 0 }`, stored in
   `message_feedback` (owner-only RLS, staff can read).
 
+### Voice input
+The microphone button has explicit states (`idle`, `listening`, `processing`, `error`) and a
+start lock, and every end path resets it. It uses:
+1. **Web Speech API** (`SpeechRecognition` / `webkitSpeechRecognition`), only in secure contexts
+   (`https://` or `localhost`).
+2. **MediaRecorder fallback** where that is missing or unusable. This covers iOS with Siri &
+   Dictation off, WebViews whose recognition never starts, and Firefox. The browser records
+   WebM/Opus or MP4/AAC (Safari), at most 60 s. Voice mode stops by itself after 1.4 s of
+   silence. The recording is posted to `POST /api/transcribe`:
+   - the server checks the audio by its bytes;
+   - the limit is 10 MB, 40 requests per hour, and it counts toward the daily token quota.
+
+Transcription order on the server:
+1. `TRANSCRIPTION_API_URL` + `TRANSCRIPTION_API_KEY` (+ `TRANSCRIPTION_MODEL`, default
+   `whisper-1`), when set.
+2. Otherwise, the selected chat model's provider:
+   - **Gemini:** the same model, with audio input;
+   - **OpenAI / OpenAI-compatible:** `<base>/audio/transcriptions`.
+3. Anthropic has no speech-to-text, so it returns `transcription_unavailable`, which the user
+   sees translated.
+
+Nothing else is tried. In particular, no paid model is switched in.
+
 ### User preferences
 
 Each user's preferences are stored in `users.preferences` (migration `003_user_preferences.sql`;

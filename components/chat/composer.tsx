@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n-provider";
 import { Icon } from "../icons";
 import { Spinner } from "../ui";
-import { createRecognition, recognitionSupported, synthesisSupported } from "@/lib/client/speech";
+import { synthesisSupported } from "@/lib/client/speech";
+import { useMicrophone } from "./use-microphone";
 import { LOCALE_BCP47 } from "@/lib/i18n/config";
 import { ACCEPT_ATTR } from "@/lib/upload-rules";
 import type { FileMeta } from "@/lib/types";
@@ -38,52 +39,29 @@ type Props = {
   onSend: (text: string, opts?: { voice?: boolean }) => void;
   onStop: () => void;
   onError: (code: string) => void;
+  /** Selected chat model; recordings are transcribed by its provider when no speech engine exists. */
+  modelId: string | null;
   prefill: string | null;
   /** When false, Enter inserts a new line and Ctrl/Cmd + Enter sends. */
   enterToSend: boolean;
 };
 
-/** Web Speech API error → translated error code. */
-function speechErrorCode(error: string): string | null {
-  switch (error) {
-    case "not-allowed":
-    case "service-not-allowed":
-      return "mic_denied";
-    case "audio-capture":
-      return "mic_unavailable";
-    case "no-speech":
-      return "voice_no_speech";
-    case "network":
-      return "voice_network";
-    case "language-not-supported":
-      return "voice_language";
-    case "aborted":
-      return null;
-    default:
-      return "voice_failed";
-  }
-}
-
 export function Composer(p: Props) {
   const { t, locale } = useI18n();
   const [text, setText] = useState("");
-  const [listening, setListening] = useState<null | "dictate" | "voice">(null);
   const [dragging, setDragging] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [voiceOk, setVoiceOk] = useState(false);
   const [speakOk, setSpeakOk] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const plusRef = useRef<HTMLButtonElement>(null);
-  const recRef = useRef<ReturnType<typeof createRecognition>>(null);
+  /** Text that was in the box when dictation started; the transcript is appended to it. */
   const baseText = useRef("");
-  const heard = useRef("");
   /** Guards against double submits (double tap, Enter + click) until the parent reports busy. */
   const sending = useRef(false);
 
   useEffect(() => {
-    setVoiceOk(recognitionSupported());
     setSpeakOk(synthesisSupported());
   }, []);
   useEffect(() => {
@@ -101,7 +79,6 @@ export function Composer(p: Props) {
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   }, [text]);
-  useEffect(() => () => recRef.current?.stop(), []);
 
   // Close the + menu on outside click / Escape.
   useEffect(() => {
@@ -126,51 +103,31 @@ export function Composer(p: Props) {
     if (sending.current || p.busy || p.disabled || p.uploading.length) return;
     if (!value && !p.attachments.length) return;
     sending.current = true;
-    recRef.current?.stop();
+    mic.cancel();
     p.onSend(value, opts);
     setText("");
   };
 
-  const startListening = (mode: "dictate" | "voice") => {
-    if (listening) {
-      recRef.current?.stop();
-      return;
-    }
-    if (!voiceOk) return p.onError("voice_unsupported");
-    const rec = createRecognition(LOCALE_BCP47[locale]);
-    if (!rec) return p.onError("voice_unsupported");
-    // Voice mode sends after one utterance; dictation keeps listening until stopped.
-    rec.continuous = mode === "dictate";
-    baseText.current = mode === "dictate" && text ? text.replace(/\s*$/, " ") : "";
-    heard.current = "";
-    rec.onresult = (e) => {
-      let finalText = "";
-      let interim = "";
-      for (let i = 0; i < e.results.length; i++) {
-        const r = e.results[i];
-        if (r.isFinal) finalText += r[0].transcript;
-        else interim += r[0].transcript;
-      }
-      heard.current = finalText || interim;
-      setText(baseText.current + finalText + interim);
-    };
-    rec.onerror = (e) => {
-      const code = speechErrorCode(e.error);
-      if (code) p.onError(code);
-    };
-    rec.onend = () => {
-      setListening(null);
-      recRef.current = null;
-      if (mode === "voice" && heard.current.trim()) submit({ voice: true }, heard.current);
-    };
-    recRef.current = rec;
-    try {
-      rec.start();
-      setListening(mode);
-    } catch {
-      p.onError("voice_failed");
-    }
+  const mic = useMicrophone({
+    lang: LOCALE_BCP47[locale],
+    modelId: p.modelId,
+    onTranscript: (heard) => setText(baseText.current + heard),
+    onFinal: (heard, mode) => {
+      if (mode === "voice") submit({ voice: true }, heard);
+      else setText(baseText.current + heard);
+    },
+    onError: p.onError,
+  });
+  const listening = mic.state === "listening" || mic.state === "processing" ? mic.mode : null;
+
+  const toggleMic = (mode: "dictate" | "voice") => {
+    if (mic.state === "idle" || mic.state === "error") baseText.current = mode === "dictate" && text.trim() ? text.replace(/\s*$/, " ") : "";
+    mic.start(mode);
   };
+
+  /** Circular mic button classes for the current state (ring only while listening). */
+  const micClass = (mode: "dictate" | "voice") =>
+    mic.mode !== mode ? "" : mic.state === "listening" ? "is-listening" : mic.state === "processing" ? "is-processing" : mic.state === "error" ? "is-error" : "";
 
   const onPaste = (e: React.ClipboardEvent) => {
     const files = Array.from(e.clipboardData.files);
@@ -226,8 +183,8 @@ export function Composer(p: Props) {
     p.reasoning && p.canReason && !p.imageMode && { key: "reason", icon: <Icon.Brain size={14} />, label: t("chat.reasoning"), off: () => p.onReasoning(false) },
   ].filter(Boolean) as { key: string; icon: React.ReactNode; label: string; off: () => void }[];
 
-  const voiceMode = p.canVoice && voiceOk && speakOk;
-  const placeholder = listening ? t("chat.listening") : p.imageMode ? t("chat.imagePlaceholder") : t("chat.placeholder");
+  const voiceMode = p.canVoice && mic.supported && speakOk;
+  const placeholder = mic.state === "processing" ? t("chat.transcribing") : listening ? t("chat.listening") : p.imageMode ? t("chat.imagePlaceholder") : t("chat.placeholder");
 
   return (
     <div
@@ -367,14 +324,17 @@ export function Composer(p: Props) {
           {p.canVoice && (
             <button
               type="button"
-              className={`icon-btn !h-10 !w-10 shrink-0 !rounded-full ${listening === "dictate" ? "listening-pulse !text-danger" : ""}`}
+              className={`mic-btn icon-btn !h-10 !w-10 shrink-0 ${micClass("dictate")}`}
+              data-mic-state={mic.mode === "dictate" ? mic.state : "idle"}
               aria-pressed={listening === "dictate"}
-              onClick={() => startListening("dictate")}
-              disabled={p.disabled || listening === "voice"}
-              aria-label={listening === "dictate" ? t("chat.stopListening") : t("chat.voiceInput")}
-              title={listening === "dictate" ? t("chat.stopListening") : t("chat.voiceInput")}
+              aria-busy={mic.mode === "dictate" && mic.state === "processing"}
+              onClick={() => toggleMic("dictate")}
+              disabled={p.disabled || listening === "voice" || (mic.mode === "dictate" && mic.state === "processing")}
+              aria-label={mic.mode === "dictate" && mic.state === "processing" ? t("chat.transcribing") : listening === "dictate" ? t("chat.stopListening") : t("chat.voiceInput")}
+              title={mic.mode === "dictate" && mic.state === "processing" ? t("chat.transcribing") : listening === "dictate" ? t("chat.stopListening") : t("chat.voiceInput")}
             >
-              <Icon.Mic size={19} />
+              {mic.mode === "dictate" && mic.state === "listening" && <span className="mic-ring" aria-hidden />}
+              {mic.mode === "dictate" && mic.state === "processing" ? <Spinner /> : <Icon.Mic size={19} />}
             </button>
           )}
           {p.busy ? (
@@ -384,14 +344,17 @@ export function Composer(p: Props) {
           ) : !hasContent && voiceMode && !p.imageMode ? (
             <button
               type="button"
-              className={`icon-btn !h-10 !w-10 shrink-0 !rounded-full !bg-fg !text-bg ${listening === "voice" ? "listening-pulse" : ""}`}
-              onClick={() => startListening("voice")}
-              disabled={p.disabled || listening === "dictate"}
+              className={`mic-btn mic-btn-solid icon-btn !h-10 !w-10 shrink-0 ${micClass("voice")}`}
+              data-mic-state={mic.mode === "voice" ? mic.state : "idle"}
+              onClick={() => toggleMic("voice")}
+              disabled={p.disabled || listening === "dictate" || (mic.mode === "voice" && mic.state === "processing")}
               aria-pressed={listening === "voice"}
+              aria-busy={mic.mode === "voice" && mic.state === "processing"}
               aria-label={listening === "voice" ? t("chat.stopListening") : t("chat.voiceMode")}
               title={listening === "voice" ? t("chat.stopListening") : t("chat.voiceMode")}
             >
-              <Icon.Wave size={18} />
+              {mic.mode === "voice" && mic.state === "listening" && <span className="mic-ring" aria-hidden />}
+              {mic.mode === "voice" && mic.state === "processing" ? <Spinner /> : <Icon.Wave size={18} />}
             </button>
           ) : (
             <button

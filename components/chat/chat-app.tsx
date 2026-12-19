@@ -672,6 +672,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
             showImage={boot.features.image_generation}
             imageReady={hasImageModel}
             canVoice={boot.features.voice}
+            modelId={modelId}
             reasoning={reasoning}
             webSearch={webSearch && canSearch}
             imageMode={imageMode}

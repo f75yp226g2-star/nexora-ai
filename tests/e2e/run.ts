@@ -60,7 +60,8 @@ async function main() {
   const mock = await startMockOpenAI(0, "e2e-key");
   const gmock = await startMockGemini(0, "gemini-e2e-key");
   let geminiProviderId: string | null = null;
-  const browser = await chromium.launch();
+  // A fake microphone (a test tone) so voice input can be exercised end to end.
+  const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
   const errors: string[] = [];
   let providerId: string | null = null;
   const admin = await browser.newContext();
@@ -339,6 +340,82 @@ async function main() {
     assert.equal((await heic.json()).error, "heic_unsupported");
     await page.getByRole("button", { name: "Dismiss" }).first().click().catch(() => {});
     ok("PNG screenshot uploads; oversized and HEIC images return specific, translated reasons instead of a generic error");
+
+    // --- Microphone: explicit states, fallback recorder → /api/transcribe, no stuck "Listening…" ---
+    await userCtx.grantPermissions(["microphone"], { origin: BASE });
+    const micPage = async (init: string) => {
+      const mp = await userCtx.newPage();
+      mp.on("pageerror", (e) => errors.push(e.message));
+      await mp.addInitScript(init);
+      await mp.goto(`${BASE}/chat`);
+      await mp.waitForLoadState("networkidle");
+      await pickModel(mp, model.display_name, "E2E mock");
+      return mp;
+    };
+    const micState = (mp: Page) => mp.getByRole("button", { name: /^(Voice input|Stop listening|Transcribing…)$/ }).getAttribute("data-mic-state");
+    const waitMic = async (mp: Page, want: string, timeout = 8000, label = "") => {
+      const t0 = Date.now();
+      while ((await micState(mp)) !== want) {
+        if (Date.now() - t0 > timeout) throw new Error(`mic state stayed ${await micState(mp)}, expected ${want} [${label}] (${mp.url()}, textarea: ${JSON.stringify(await mp.locator("textarea").first().inputValue())})`);
+        await mp.waitForTimeout(100);
+      }
+    };
+    // 1) No Web Speech API (like some iOS Safari / WebViews): MediaRecorder + server transcription.
+    const NO_SPEECH = "delete window.SpeechRecognition; delete window.webkitSpeechRecognition; window.__gum = 0; const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = (c) => { window.__gum++; return g(c); };";
+    const rp = await micPage(NO_SPEECH);
+    const micBtn = rp.getByRole("button", { name: "Voice input" });
+    await micBtn.dblclick(); // double tap: the lock allows a single start()
+    await waitMic(rp, "listening", 8000, "w1");
+    assert.equal(await rp.evaluate(() => (window as unknown as { __gum: number }).__gum), 1, "concurrent start() calls are blocked");
+    assert.equal(await rp.locator(".mic-ring").count(), 1, "pulsing ring only while listening");
+    await rp.waitForTimeout(1600);
+    const before = mock.requests.length;
+    await rp.getByRole("button", { name: "Stop listening" }).click();
+    await waitMic(rp, "idle", 15_000, "w2");
+    assert.equal(await rp.locator("textarea").first().inputValue(), "voice transcript ok");
+    assert.equal(await rp.locator(".mic-ring").count(), 0);
+    const stt = mock.requests.slice(before).find((r) => r.path === "/v1/audio/transcriptions");
+    assert.ok(stt, "recording was sent to the provider's /audio/transcriptions");
+    assert.deepEqual([(stt!.body as { model: string }).model, (stt!.body as { file: boolean }).file, (stt!.body as { language: string }).language], ["whisper-1", true, "en"]);
+    await rp.close();
+    // 2) Permission denied: red error state with a clear reason, then back to idle by itself.
+    const dp = await micPage(NO_SPEECH + " navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));");
+    await dp.getByRole("button", { name: "Voice input" }).click();
+    await waitMic(dp, "error", 3000, "w3");
+    assert.equal(await dp.locator(".mic-btn.is-error").count(), 1);
+    await dp.getByText(/Microphone access is blocked/).waitFor();
+    await waitMic(dp, "idle", 3000, "w4");
+    assert.equal(await dp.locator(".mic-btn.is-error").count(), 0, "error class removed after 1.8 s");
+    await dp.close();
+    // 3) A speech engine that never fires onend (iOS Safari bug) cannot leave the button stuck.
+    const STUCK = "window.SpeechRecognition = class { start() { setTimeout(() => this.onstart && this.onstart(), 50); } stop() {} abort() {} };";
+    const sp = await micPage(STUCK);
+    await sp.getByRole("button", { name: "Voice input" }).click();
+    await waitMic(sp, "listening", 8000, "w5");
+    await sp.waitForTimeout(600); // taps within 400 ms of starting count as a double tap
+    await sp.getByRole("button", { name: "Stop listening" }).click();
+    await waitMic(sp, "idle", 3000, "w6");
+    // 4) onerror without onend (no-speech): error, then idle — never stuck red.
+    await sp.evaluate(() => {
+      (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = class {
+        onerror?: (e: { error: string }) => void;
+        start() { setTimeout(() => this.onerror?.({ error: "no-speech" }), 100); }
+        stop() {}
+        abort() {}
+      };
+    });
+    await sp.getByRole("button", { name: "Voice input" }).click();
+    await waitMic(sp, "error", 3000, "w7");
+    await waitMic(sp, "idle", 3000, "w8");
+    await sp.close();
+    // 5) The endpoint validates what it receives.
+    const notAudio = await userCtx.request.post(`${BASE}/api/transcribe`, {
+      headers: { "x-csrf-token": await csrf(userCtx.request), origin: BASE },
+      multipart: { audio: { name: "speech.webm", mimeType: "audio/webm", buffer: Buffer.from("this is not audio at all") } },
+    });
+    assert.equal(notAudio.status(), 415);
+    assert.equal((await notAudio.json()).error, "audio_unsupported");
+    ok("microphone: recorder fallback transcribes via /api/transcribe; lock blocks double start; denied permission and stuck/erroring speech engines reset to idle after a 1.8 s error state");
 
     // --- Isolation between users ---
     const other = await browser.newContext();

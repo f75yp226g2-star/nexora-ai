@@ -14,14 +14,28 @@ export interface MockServer {
 export function startMockOpenAI(port = 0, apiKey = "test-key"): Promise<MockServer> {
   const requests: MockServer["requests"] = [];
   const server = http.createServer((req, res) => {
-    let raw = "";
-    req.on("data", (c) => (raw += c));
+    const parts: Buffer[] = [];
+    req.on("data", (c: Buffer) => parts.push(c));
     req.on("end", () => {
-      const body = raw ? JSON.parse(raw) : null;
+      const buf = Buffer.concat(parts);
+      const raw = buf.toString("latin1");
+      const multipart = (req.headers["content-type"] ?? "").startsWith("multipart/form-data");
+      const field = (name: string) => raw.match(new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r]*)`))?.[1];
+      const body = multipart
+        ? { model: field("model"), language: field("language"), file: /name="file"; filename="speech\.\w+"/.test(raw), bytes: buf.length }
+        : raw ? JSON.parse(buf.toString("utf8")) : null;
       requests.push({ path: req.url ?? "", body, auth: req.headers.authorization });
       if (req.headers.authorization !== `Bearer ${apiKey}`) {
         res.writeHead(401, { "content-type": "application/json" });
         res.end(JSON.stringify({ error: { message: "invalid api key" } }));
+        return;
+      }
+      // Speech-to-text (Whisper-style). Only answers well-formed multipart uploads with audio.
+      if (req.method === "POST" && req.url === "/v1/audio/transcriptions") {
+        const b = body as { model?: string; file?: boolean };
+        const ok = multipart && b.model && b.file;
+        res.writeHead(ok ? 200 : 400, { "content-type": "application/json" });
+        res.end(JSON.stringify(ok ? { text: "voice transcript ok" } : { error: { message: "bad transcription request" } }));
         return;
       }
       if (req.method === "GET" && req.url === "/v1/models") {

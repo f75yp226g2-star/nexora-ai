@@ -25,6 +25,15 @@ const schema = z.object({
   GOOGLE_API_KEY: z.string().optional(),
   TAVILY_API_KEY: z.string().optional(),
   BRAVE_SEARCH_API_KEY: z.string().optional(),
+  /**
+   * Optional dedicated speech-to-text endpoint (OpenAI-compatible `/audio/transcriptions`,
+   * full URL). Without it, voice recordings are transcribed by the selected chat model's
+   * provider (Gemini audio input, or OpenAI / compatible `/audio/transcriptions`).
+   */
+  TRANSCRIPTION_API_URL: z.string().url().optional(),
+  TRANSCRIPTION_API_KEY: z.string().optional(),
+  /** Model name for /audio/transcriptions requests (default whisper-1). */
+  TRANSCRIPTION_MODEL: z.string().optional(),
   ERROR_WEBHOOK_URL: z.string().url().optional(),
   TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 });

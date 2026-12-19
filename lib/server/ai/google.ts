@@ -192,3 +192,28 @@ export async function googleGenerateImage(p: ProviderConfig, model: string, prom
     mapError(e);
   }
 }
+
+/** Speech-to-text with a Gemini model's audio input. Returns the plain transcript. */
+export async function googleTranscribe(p: ProviderConfig, model: string, audio: Buffer, mime: string, lang: string, signal: AbortSignal) {
+  const ai = client(p);
+  try {
+    const r = await ai.models.generateContent({
+      model,
+      contents: [{
+        role: "user",
+        parts: [
+          { inlineData: { mimeType: mime, data: audio.toString("base64") } },
+          { text: `Transcribe the speech in this recording verbatim, in the language it is spoken (most likely ${lang}). Reply with the transcript only, without quotes, labels or commentary. If nothing is said, reply with nothing.` },
+        ],
+      }],
+      config: { abortSignal: signal, temperature: 0 },
+    });
+    return {
+      text: (r.text ?? "").trim(),
+      inputTokens: r.usageMetadata?.promptTokenCount ?? 0,
+      outputTokens: r.usageMetadata?.candidatesTokenCount ?? 0,
+    };
+  } catch (e) {
+    mapError(e);
+  }
+}

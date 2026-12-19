@@ -186,6 +186,30 @@ The full requirement-to-implementation table is in SECURITY.md.
   - there is no guest banner in the chat;
   - the drawer is on screen with no overflow and no select boxes.
 
+### Microphone reliability
+- **Bug fixed:** the button could stay red on "Listening…". The causes:
+  - `onerror` did not reset the state;
+  - iOS Safari often never fires `onend` after `stop()` or an error;
+  - the state was set after `start()`, so a fast double tap could start twice.
+- **State machine:** `components/chat/use-microphone.ts` uses explicit states (`idle` /
+  `listening` / `processing` / `error`). The lock and every exit run through one `finish()`, which
+  clears timers, handlers, media tracks, the audio context and uploads. On error the button turns
+  red for 1.8 s, then returns to idle by itself.
+  - **Watchdogs:** speech that never starts (12 s), a missing `onend`/`onstop` after stop
+    (1.5 s / 3 s), a 60 s cap, and stopping when the page is hidden.
+- **Fallback:** where Web Speech is missing or unusable, MediaRecorder records and
+  `/api/transcribe` transcribes, using Gemini audio, OpenAI-style `/audio/transcriptions`, or
+  `TRANSCRIPTION_API_URL`. Permission denied, no microphone, microphone in use, http://, empty
+  recording and no speech-to-text service each give a clear, translated message (14 locales).
+- **Tests:**
+  - unit tests for support detection, error mapping and audio detection;
+  - e2e with a fake microphone in Chromium, covering:
+    - recorder → transcription;
+    - the double-tap lock;
+    - denied permission → red for 1.8 s → idle;
+    - a speech engine without `onend`;
+    - `no-speech` with no `onend`.
+
 ### Admin dashboard
 - Overview with stats and system health.
 - Users: search, role, suspend, verify, token limit, delete.
@@ -202,12 +226,12 @@ README.md, SETUP.md, ARCHITECTURE.md, SECURITY.md, `.env.example`, this file and
 | Check | Command | Result |
 |---|---|---|
 | Typecheck | `npm run typecheck` | pass |
-| Unit + integration | `npm test` | **139/139 pass** (9 files) |
+| Unit + integration | `npm test` | **148/148 pass** (10 files) |
 | — i18n | `tests/unit/i18n.test.ts` | all 14 locales: every key present and non-empty, placeholders match, no English stubs |
 | — DB / RLS | `tests/integration/db.test.ts` | 11/11: isolation, no RLS bypass, privilege-escalation guard, append-only audit, rate limiter |
 | — providers | `tests/unit/providers.test.ts` | wire format for Anthropic, OpenAI/compatible and Gemini, tested against local HTTP servers. Gemini goes through the official SDK: v1 streaming URL, key header, system instruction, Arabic and Hebrew history order and roles, safety refusal, and free-tier daily quota, per-minute limit and bad-key errors |
 | Production build | `npx next build` | pass |
-| End to end | `npm run test:e2e` against `npm start` | **19/19 pass** |
+| End to end | `npm run test:e2e` against `npm start` | **20/20 pass** |
 | Mobile layout | Playwright, 360 px, all 14 locales × `/`, `/login`, `/register`, `/privacy`; Pixel 7, all 14 locales × `/chat`, `/settings` | no horizontal overflow, correct `lang`/`dir`, no console errors |
 | Mobile, chat upgrade | Playwright, Pixel 7 and iPhone SE (375 px) × all 14 locales: welcome gate, guest chat, open + menu, open edition menu | no overflow, no clipped buttons, composer stays one row, RTL in ar/fa/he, no console errors |
 

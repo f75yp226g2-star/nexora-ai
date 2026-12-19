@@ -315,12 +315,29 @@ body {
   animation: spin 1s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-.listening-pulse { animation: listen-pulse 1.4s ease-in-out infinite; }
-@keyframes listen-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 35%, transparent); }
-  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--danger) 0%, transparent); }
+/* Microphone buttons: always circular; the ring pulses only while listening, red only briefly on error. */
+.mic-btn { position: relative; border-radius: 9999px !important; isolation: isolate; transition: background-color .15s, color .15s, transform .15s; }
+.mic-btn-solid { background: var(--fg) !important; color: var(--bg) !important; }
+.mic-btn.is-listening { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.mic-btn-solid.is-listening { background: var(--danger) !important; color: #fff !important; }
+.mic-btn.is-processing { color: var(--fg-muted); }
+.mic-btn.is-error { background: var(--danger) !important; color: #fff !important; animation: mic-shake .32s ease-in-out; }
+.mic-ring {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  animation: mic-ring 1.4s ease-out infinite;
 }
-@media (prefers-reduced-motion: reduce) { .listening-pulse { animation: none; } }
+@keyframes mic-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 45%, transparent); }
+  100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--danger) 0%, transparent); }
+}
+@keyframes mic-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic-ring { box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 40%, transparent); }
+}
 
 .scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 

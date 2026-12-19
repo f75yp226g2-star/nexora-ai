@@ -123,6 +123,13 @@ Done. Every time you push changes to GitHub, Railway rebuilds and updates the si
   reached, the chat says so clearly, and it works again after the limit resets. NEXORA never
   switches to a paid model by itself. A key stays free as long as its Google project has no
   billing account.
+- **Voice input:** Chrome, Edge and most Android browsers use the browser's own speech
+  recognition. Where that isn't available (some iPhone Safari versions, apps' built-in browsers,
+  Firefox), the microphone records audio and the server transcribes it. With Gemini as your
+  model, nothing needs to be set: the same `GEMINI_API_KEY` is used. To use a dedicated
+  speech-to-text service instead, set `TRANSCRIPTION_API_URL` (a full OpenAI-compatible
+  `/audio/transcriptions` URL), `TRANSCRIPTION_API_KEY` and optionally `TRANSCRIPTION_MODEL`.
+  The microphone needs `https://` (Railway domains already are).
 - **Optional extras:** `TAVILY_API_KEY` or `BRAVE_SEARCH_API_KEY` for web search with sources;
   `CLAMAV_HOST` for virus scanning of uploads. See SETUP.md.
 - **Another host?** The `Dockerfile` works on any Docker host (Render, Fly.io, a VPS). Give it a

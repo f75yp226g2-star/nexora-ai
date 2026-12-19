@@ -139,3 +139,35 @@ export async function openaiModerate(p: ProviderConfig, input: string, signal: A
   const json = (await res.json()) as { results?: { flagged?: boolean }[] };
   return Boolean(json.results?.some((r) => r.flagged));
 }
+
+/**
+ * Speech-to-text through an OpenAI-style `/audio/transcriptions` endpoint (OpenAI, Groq,
+ * LocalAI, faster-whisper servers…). `url` overrides the provider's base URL.
+ */
+export async function openaiTranscribe(
+  target: { url: string; apiKey: string | null },
+  model: string, audio: Buffer, mime: string, ext: string, lang: string, signal: AbortSignal,
+) {
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array(audio)], { type: mime }), `speech.${ext}`);
+  form.append("model", model);
+  form.append("language", lang.slice(0, 2).toLowerCase());
+  form.append("response_format", "json");
+  let res: Response;
+  try {
+    res = await fetch(target.url, {
+      method: "POST",
+      body: form,
+      headers: target.apiKey ? { authorization: `Bearer ${target.apiKey}` } : {},
+      signal,
+    });
+  } catch (e) {
+    if ((e as Error).name === "AbortError" || (e as Error).name === "TimeoutError") throw e;
+    throw new ProviderError("provider_unreachable", (e as Error).message);
+  }
+  if (res.status === 404 || res.status === 405) throw new ProviderError("transcription_unsupported", `${res.status} from ${target.url}`);
+  if (!res.ok) throw providerErrorFromStatus(res.status, await readErrorDetail(res));
+  const data = (await res.json().catch(() => ({}))) as { text?: string };
+  if (typeof data.text !== "string") throw new ProviderError("provider_bad_request", "no text in transcription response");
+  return { text: data.text.trim(), inputTokens: 0, outputTokens: 0 };
+}
