@@ -5,16 +5,14 @@ import path from "node:path";
 import Papa from "papaparse";
 import { env } from "./env";
 import { AppError } from "./errors";
-import { decryptBytes, encryptBytes } from "./crypto";
+import { decryptBytes, encryptBytes, encryptionKeyProblem } from "./crypto";
+import { captureError } from "./log";
+import { IMAGE_MAX_BYTES, TEXT_EXTENSIONS } from "../upload-rules";
 
-export const IMAGE_MAX_BYTES = 5 * 1024 * 1024; // provider limit for inline images
+export { IMAGE_MAX_BYTES }; // provider limit for inline images
 export const MAX_STORED_TEXT = 400_000;
 
-const TEXT_EXT = new Set([
-  "txt", "md", "markdown", "csv", "tsv", "json", "xml", "yaml", "yml", "log", "ini", "toml", "sql", "html", "htm", "css", "scss",
-  "js", "mjs", "cjs", "ts", "tsx", "jsx", "py", "java", "c", "h", "cpp", "hpp", "cs", "go", "rs", "rb", "php", "swift", "kt",
-  "sh", "bash", "r", "m", "lua", "pl", "dart", "scala", "vue", "svelte", "tex", "srt", "vtt",
-]);
+const TEXT_EXT = new Set<string>(TEXT_EXTENSIONS);
 
 export type Detected = { kind: "document" | "image" | "data"; mime: string; ext: string };
 
@@ -37,6 +35,10 @@ export function detectFile(buf: Buffer, filename: string): Detected {
   if (starts([0x25, 0x50, 0x44, 0x46, 0x2d])) return { kind: "document", mime: "application/pdf", ext: "pdf" };
   if (starts([0x50, 0x4b, 0x03, 0x04]) && e === "docx" && buf.includes(Buffer.from("word/"))) {
     return { kind: "document", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ext: "docx" };
+  }
+  // HEIC/HEIF (iPhone camera format): ISO-BMFF "ftyp" box with a HEIF brand.
+  if (starts([0x66, 0x74, 0x79, 0x70], 4) && /^(heic|heix|hevc|heim|heis|mif1|msf1|avif)$/.test(buf.subarray(8, 12).toString("latin1"))) {
+    throw new AppError("heic_unsupported", 415);
   }
   if (TEXT_EXT.has(e) && isUtf8Text(buf)) {
     if (e === "csv" || e === "tsv") return { kind: "data", mime: "text/csv", ext: e };
@@ -176,11 +178,27 @@ function storagePath(key: string) {
   return path.resolve(env().UPLOAD_DIR, key + ".bin");
 }
 
+/**
+ * Encrypt and write an upload. Server-side problems (bad ENCRYPTION_KEY, missing or
+ * read-only storage, full disk) become a specific, logged error instead of a bare 500,
+ * so users see what is wrong and admins can find the cause in the logs.
+ */
 export async function storeEncrypted(userId: string, fileId: string, buf: Buffer): Promise<string> {
   const key = `${userId}/${fileId}`;
   const p = storagePath(key);
-  await fs.mkdir(path.dirname(p), { recursive: true, mode: 0o700 });
-  await fs.writeFile(p, encryptBytes(buf), { mode: 0o600 });
+  const keyProblem = encryptionKeyProblem();
+  if (keyProblem) {
+    const ref = await captureError("upload.encryption_key", new Error(keyProblem), {});
+    throw new AppError("storage_misconfigured", 503, { ref });
+  }
+  try {
+    await fs.mkdir(path.dirname(p), { recursive: true, mode: 0o700 });
+    await fs.writeFile(p, encryptBytes(buf), { mode: 0o600 });
+  } catch (e) {
+    const errno = (e as NodeJS.ErrnoException).code ?? "unknown";
+    const ref = await captureError("upload.storage", e, { errno, dir: env().UPLOAD_DIR });
+    throw new AppError(errno === "ENOSPC" || errno === "EDQUOT" ? "storage_full" : "storage_unavailable", 503, { ref });
+  }
   return key;
 }
 

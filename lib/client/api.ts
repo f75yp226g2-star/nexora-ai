@@ -21,8 +21,12 @@ type Opts = { method?: string; json?: unknown; body?: BodyInit; signal?: AbortSi
 export async function api<T = Record<string, unknown>>(path: string, opts: Opts = {}): Promise<T> {
   const res = await rawApi(path, opts);
   const text = await res.text();
-  const data = text ? JSON.parse(text) : {};
-  return data as T;
+  try {
+    return (text ? JSON.parse(text) : {}) as T;
+  } catch {
+    // A 200 that is not JSON came from something in front of the app (captive portal, proxy page).
+    throw new ApiError("bad_response", res.status);
+  }
 }
 
 export async function rawApi(path: string, opts: Opts = {}): Promise<Response> {
@@ -50,10 +54,23 @@ export async function rawApi(path: string, opts: Opts = {}): Promise<Response> {
     } catch {
       // non-JSON error body
     }
-    const code = typeof data.error === "string" ? data.error : res.status === 413 ? "payload_too_large" : "internal";
-    throw new ApiError(code, res.status, data);
+    throw new ApiError(typeof data.error === "string" ? data.error : statusCode(res.status), res.status, data);
   }
   return res;
+}
+
+/**
+ * Error code for a failed response without a JSON body: these come from the hosting edge
+ * or a proxy (app down, restarting, timed out, body too big), not from the app itself.
+ */
+export function statusCode(status: number): string {
+  if (status === 413) return "payload_too_large";
+  if (status === 408 || status === 504) return "timeout";
+  if (status === 502 || status === 503) return "server_unreachable";
+  if (status === 429) return "server_busy";
+  if (status === 401) return "unauthorized";
+  if (status === 403) return "forbidden";
+  return "internal";
 }
 
 /** Read an NDJSON response stream as parsed events. */

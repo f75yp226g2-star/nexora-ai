@@ -31,6 +31,13 @@ const GEMINI_MODELS = [
   { id: "gemini-2.5-flash-lite", name: "Gemini 2.5 Flash-Lite", def: false, order: 2, maxOut: 8192 },
 ];
 
+/**
+ * Gemini image model, seeded switched OFF: image output is billed (no free tier), and
+ * paid models are never turned on automatically. An admin enables it under
+ * Admin → AI providers → Google Gemini → Models when billing is set up.
+ */
+const GEMINI_IMAGE_MODEL = { id: "gemini-2.5-flash-image", name: "Gemini 2.5 Flash Image" };
+
 /** Marker so Gemini is made the default once; later admin choices are respected. */
 const GEMINI_DEFAULT_MARK = "seed.gemini_default_applied";
 /** Earlier installs were seeded with gemini-2.5-flash as default; it is replaced once by the model above. */
@@ -77,6 +84,18 @@ async function main() {
       console.log(`model ${m.id}: ${r.rowCount ? "created" : "exists"}`);
     }
 
+    {
+      const r = await tx.query(
+        `INSERT INTO models (provider_id, model_id, display_name, kind, enabled, is_default, supports_vision,
+           supports_reasoning, supports_native_search, supports_documents, context_window, max_output_tokens,
+           input_price_per_mtok, output_price_per_mtok, options, sort_order)
+         VALUES ($1, $2, $3, 'image', false, false, false, false, false, false, 32768, 8192, 0.3, 30, '{"paid": true}', 10)
+         ON CONFLICT (provider_id, model_id, kind) DO NOTHING`,
+        [ids.google, GEMINI_IMAGE_MODEL.id, GEMINI_IMAGE_MODEL.name],
+      );
+      console.log(`model ${GEMINI_IMAGE_MODEL.id} (image, disabled): ${r.rowCount ? "created" : "exists"}`);
+    }
+
     // Make the free-tier Gemini model the default exactly once (new and existing installs).
     const marked = await one(tx, "SELECT 1 FROM platform_settings WHERE key = $1", [GEMINI_DEFAULT_MARK]);
     if (!marked) {
@@ -108,6 +127,17 @@ async function main() {
         console.log(`default chat model: ${REPLACED_GEMINI_MODEL} → ${def.id} (old model disabled)`);
       }
       if (target) await tx.query("INSERT INTO platform_settings (key, value) VALUES ($1, 'true'::jsonb)", [GEMINI_REPLACE_MARK]);
+    }
+
+    // Editions: map edition 3.5 to the free-tier Gemini default once; the rest use the
+    // platform default until an admin maps them (Admin → Settings → Editions).
+    const editions = await one(tx, "SELECT 1 FROM platform_settings WHERE key = 'editions'");
+    if (!editions) {
+      const def = GEMINI_MODELS.find((m) => m.def)!;
+      const target = await one<{ id: string }>(
+        tx, "SELECT id FROM models WHERE provider_id = $1 AND model_id = $2 AND kind = 'chat' AND enabled", [ids.google, def.id]);
+      await tx.query("INSERT INTO platform_settings (key, value) VALUES ('editions', $1)", [JSON.stringify(target ? { "3.5": target.id } : {})]);
+      console.log(`editions: 3.5 → ${target ? def.id : "default model"}`);
     }
   });
   console.log("seed complete. Configure API keys via env vars or Admin → Providers.");

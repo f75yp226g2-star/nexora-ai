@@ -6,6 +6,7 @@ import { Icon } from "../icons";
 import { Alert, Field, LanguageSelect, Toggle } from "../ui";
 import { usePreferences } from "../preferences-provider";
 import { api } from "@/lib/client/api";
+import { leaveSession } from "@/lib/client/session";
 import { TONES, type UserPreferences } from "@/lib/preferences";
 import type { Bootstrap } from "@/lib/types";
 import type { DictKey } from "@/lib/i18n/locales/en";
@@ -153,7 +154,7 @@ export function AccountPanel({ boot }: { boot: Bootstrap }) {
   return (
     <div className="space-y-4">
       {status && <Alert kind={status.kind}>{status.text}</Alert>}
-      <Field label={t("auth.email")}><input className="input opacity-70" value={boot.user.email} readOnly dir="ltr" /></Field>
+      {!boot.user.isGuest && <Field label={t("auth.email")}><input className="input opacity-70" value={boot.user.email} readOnly dir="ltr" /></Field>}
       <Field label={t("auth.displayName")}>
         <div className="flex gap-2">
           <input className="input" dir="auto" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
@@ -161,6 +162,36 @@ export function AccountPanel({ boot }: { boot: Bootstrap }) {
         </div>
       </Field>
       <Field label={t("common.language")} hint={t("settings.languageHelp")}><LanguageSelect signedIn className="!w-full" /></Field>
+      <SessionActions isGuest={boot.user.isGuest} />
+    </div>
+  );
+}
+
+/** Switch account / sign out — or, for guests, create an account or exit guest mode. */
+export function SessionActions({ isGuest }: { isGuest: boolean }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const leave = (to: string) => {
+    setBusy(true);
+    void leaveSession(isGuest, to);
+  };
+  return (
+    <div className="space-y-2 border-t border-line pt-4">
+      <div className="text-sm font-medium">{t("settings.session")}</div>
+      {isGuest && <p className="text-xs text-muted">{t("guest.notice")}</p>}
+      <div className="flex flex-wrap gap-2">
+        {isGuest ? (
+          <>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => leave("/register")}>{t("guest.createAccount")}</button>
+            <button type="button" className="btn btn-danger" disabled={busy} onClick={() => leave("/")}>{t("guest.exit")}</button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="btn" disabled={busy} onClick={() => leave("/login")}>{t("nav.switchAccount")}</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => leave("/")}>{t("nav.signOut")}</button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

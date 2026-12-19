@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { chromium, type APIRequestContext, type Page } from "playwright";
 import { startMockOpenAI } from "./mock-openai";
-import { startMockGemini } from "./mock-gemini";
+import { startMockGemini, TINY_PNG } from "./mock-gemini";
 
 const BASE = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL;
@@ -88,7 +88,13 @@ async function main() {
     const userCtx = await browser.newContext();
     const page = await userCtx.newPage();
     page.on("pageerror", (e) => errors.push(e.message));
-    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    // The safety-block step expects one 422 from /api/images; any other console error fails the run.
+    let expected422 = 1;
+    page.on("console", (m) => {
+      if (m.type() !== "error") return;
+      if (expected422 > 0 && /status of 422/.test(m.text())) return void expected422--;
+      errors.push(m.text());
+    });
     const email = `e2e-${Date.now()}@example.test`;
     const password = "E2e-password-123";
     await page.goto(`${BASE}/register`);
@@ -117,7 +123,7 @@ async function main() {
     await box.press("Enter");
     await page.getByText("Echo: Explain").waitFor({ timeout: 15_000 });
     await page.waitForURL(/\/chat\/[0-9a-f-]{36}/);
-    const convId = page.url().split("/").pop()!;
+    const convId = new URL(page.url()).pathname.split("/").pop()!;
     const lastReq = mock.requests.at(-1)!;
     assert.equal(lastReq.auth, "Bearer e2e-key");
     ok("user chats; reply streams from the configured provider and the conversation gets a URL");
@@ -172,7 +178,7 @@ async function main() {
     assert.match(sysText, /Yazan Mohammad Abu Raad/);
     assert.match(sysText, /يزن محمد أبو رعد/);
     assert.ok(await page.locator(".assistant-emblem").first().isVisible(), "assistant replies show the SVG emblem, not a letter box");
-    const gConv = page.url().split("/").pop()!;
+    const gConv = new URL(page.url()).pathname.split("/").pop()!;
     await page.reload();
     await page.getByText("Gemini: שלום, מה השם שלי? (turns: 3)").waitFor();
     ok("Gemini (official SDK) streams replies in Arabic and Hebrew, with full conversation history, and history persists");
@@ -240,6 +246,41 @@ async function main() {
     assert.equal(gStored.messages.at(-1).error_code, "provider_quota_exceeded");
     ok("Gemini free-tier quota exhaustion shows a clear usage-limit message; no retry, no model or provider switch");
 
+    // --- Real image generation through Gemini (+ menu → Create image, intent detection, safety block) ---
+    await call(admin.request, "POST", `/api/admin/providers/${geminiProviderId}/models`, {
+      modelId: "gemini-2.5-flash-image", displayName: "E2E Gemini Image", kind: "image", enabled: true,
+    });
+    await page.goto(`${BASE}/chat`);
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Add files and tools" }).click();
+    await page.getByRole("menuitemcheckbox", { name: /Create image/ }).click();
+    await page.getByRole("button", { name: "Turn off: Create image" }).waitFor();
+    await box.fill("a lighthouse at dusk");
+    await box.press("Enter");
+    const genImg = page.locator("figure img").first();
+    await genImg.waitFor({ timeout: 20_000 });
+    await page.getByText("Here is: a lighthouse at dusk").waitFor();
+    assert.ok(await page.locator("figure").first().getByRole("button", { name: /^Download:/ }).isVisible());
+    assert.ok(await page.locator("figure").first().getByRole("button", { name: /^Share:/ }).isVisible());
+    const imgSrc = (await genImg.getAttribute("src"))!;
+    const imgRes = await userCtx.request.get(`${BASE}${imgSrc}?download=1`);
+    assert.equal(imgRes.headers()["content-type"], "image/png");
+    assert.match(imgRes.headers()["content-disposition"] ?? "", /^attachment/);
+    const imgReq = gmock.requests.filter((r) => r.path.includes("gemini-2.5-flash-image:generateContent"));
+    assert.equal(imgReq.length, 1, "one real generateContent call to the image model");
+    assert.deepEqual(imgReq[0].body.generationConfig.responseModalities, ["IMAGE", "TEXT"]);
+    await box.fill("BLOCK-TEST something");
+    await box.press("Enter");
+    await page.getByText(/blocked this image request/).waitFor({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Turn off: Create image" }).click();
+    await page.getByRole("button", { name: "New chat" }).first().click().catch(() => {});
+    await page.goto(`${BASE}/chat`);
+    await page.waitForLoadState("networkidle");
+    await box.fill("Draw a red balloon");
+    await box.press("Enter");
+    await page.getByText("Here is: Draw a red balloon").waitFor({ timeout: 20_000 });
+    ok("image generation calls the real Gemini image endpoint, renders inline with download/share, reports safety blocks, and detects 'draw …' requests");
+
     // --- File upload & document analysis (back in the first conversation, on the E2E mock model) ---
     await page.goto(`${BASE}/chat/${convId}`);
     await page.waitForLoadState("networkidle");
@@ -259,6 +300,37 @@ async function main() {
     });
     assert.equal(exe.status(), 415);
     ok("CSV upload is profiled and sent fenced to the model; executable upload is rejected");
+
+    // --- Feedback on a reply ---
+    await page.getByRole("button", { name: "Good response" }).last().click();
+    await page.getByText("Thanks for your feedback").waitFor();
+    const withFb = await call(userCtx.request, "GET", `/api/conversations/${convId}`);
+    assert.ok(Object.values(withFb.feedback).includes(1), "thumbs-up is stored");
+    const userMsgId = withFb.messages.find((m: { role: string }) => m.role === "user").id;
+    const badFb = await userCtx.request.post(`${BASE}/api/messages/${userMsgId}/feedback`, { data: { rating: 1 }, headers: { "x-csrf-token": await csrf(userCtx.request), origin: BASE } });
+    assert.equal(badFb.status(), 400, "only assistant replies can be rated");
+    ok("thumbs-up feedback is saved and shown; user messages cannot be rated");
+
+    // --- Image uploads: phone screenshot works; oversized/unreadable images get the real reason ---
+    await page.locator("input[type=file]").setInputFiles({ name: "IMG_1374.png", mimeType: "image/png", buffer: Buffer.from(TINY_PNG, "base64") });
+    await page.getByRole("button", { name: /: IMG_1374\.png$/ }).waitFor();
+    await page.getByRole("button", { name: /: IMG_1374\.png$/ }).click();
+    const fakeBig = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(6 * 1024 * 1024, 7)]);
+    await page.locator("input[type=file]").setInputFiles({ name: "IMG_big.png", mimeType: "image/png", buffer: fakeBig });
+    await page.getByText(/IMG_big\.png: This image is larger than 5 MB/).waitFor({ timeout: 15_000 });
+    const bigRes = await userCtx.request.post(`${BASE}/api/files`, {
+      multipart: { file: { name: "IMG_big.png", mimeType: "image/png", buffer: fakeBig } },
+      headers: { "x-csrf-token": await csrf(userCtx.request), origin: BASE },
+    });
+    assert.equal(bigRes.status(), 413);
+    assert.equal((await bigRes.json()).error, "image_too_large");
+    const heic = await userCtx.request.post(`${BASE}/api/files`, {
+      multipart: { file: { name: "IMG_2.HEIC", mimeType: "image/heic", buffer: Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypheic"), Buffer.alloc(64)]) } },
+      headers: { "x-csrf-token": await csrf(userCtx.request), origin: BASE },
+    });
+    assert.equal((await heic.json()).error, "heic_unsupported");
+    await page.getByRole("button", { name: "Dismiss" }).first().click().catch(() => {});
+    ok("PNG screenshot uploads; oversized and HEIC images return specific, translated reasons instead of a generic error");
 
     // --- Isolation between users ---
     const other = await browser.newContext();
@@ -291,6 +363,52 @@ async function main() {
     const after = await userCtx.request.get(`${BASE}/api/me`);
     assert.equal(after.status(), 401);
     ok("user exports all data, then deletes the account (session revoked)");
+
+    // --- Welcome gate, editions and guest access ---
+    const anon = await browser.newContext();
+    const gate = await anon.newPage();
+    gate.on("pageerror", (e) => errors.push(e.message));
+    await gate.goto(`${BASE}/chat`);
+    await gate.waitForURL(`${BASE}/`);
+    await gate.getByRole("link", { name: "Sign in" }).waitFor();
+    await gate.getByRole("link", { name: "Create account" }).waitFor();
+    const editionsBefore = await call(admin.request, "GET", "/api/admin/editions");
+    await call(admin.request, "PUT", "/api/admin/editions", { ...editionsBefore.map, "6.5": gModel.id, "6": null });
+    await gate.reload();
+    await gate.getByRole("radio", { name: "NEXORA 6", exact: true }).click();
+    await gate.getByText(/NEXORA 6 · Uses the default model/).waitFor();
+    await gate.getByRole("radio", { name: "NEXORA 6.5", exact: true }).click();
+    await gate.getByText(`NEXORA 6.5 · Runs on ${gModel.display_name}`).waitFor();
+    await gate.getByRole("button", { name: "Continue as guest" }).click();
+    await gate.waitForURL(/\/chat\?edition=6\.5/);
+    await gate.getByRole("button", { name: "Edition: NEXORA 6.5" }).waitFor();
+    await gate.getByText(/You're using a guest session/).waitFor();
+    assert.equal(await gate.locator("header select").first().inputValue(), gModel.id, "edition 6.5 selects its mapped model");
+    await gate.reload();
+    await gate.getByRole("button", { name: "Edition: NEXORA 6.5" }).waitFor();
+    // The server resolves the edition when no explicit model is sent.
+    const edRes = await anon.request.post(`${BASE}/api/chat`, {
+      data: { message: "edition check", edition: "6.5", temporary: true },
+      headers: { "x-csrf-token": await csrf(anon.request), origin: BASE },
+    });
+    const edStart = JSON.parse((await edRes.text()).split("\n")[0]);
+    assert.equal(edStart.model.name, gModel.display_name);
+    const guestPw = await anon.request.post(`${BASE}/api/account/password`, {
+      data: { currentPassword: "x", newPassword: "Whatever-123456" },
+      headers: { "x-csrf-token": await csrf(anon.request), origin: BASE },
+    });
+    assert.equal((await guestPw.json()).error, "guest_not_allowed");
+    const guestBox = gate.locator("textarea").first();
+    await guestBox.fill("hello as a guest");
+    await guestBox.press("Enter");
+    await gate.getByText("Gemini: hello as a guest (turns: 1)").waitFor({ timeout: 15_000 });
+    await gate.getByRole("button", { name: "Menu", exact: true }).click();
+    await gate.getByRole("menuitem", { name: "Exit guest mode" }).click();
+    await gate.waitForURL(`${BASE}/`);
+    assert.equal((await anon.request.get(`${BASE}/api/me`)).status(), 401);
+    await call(admin.request, "PUT", "/api/admin/editions", editionsBefore.map);
+    await anon.close();
+    ok("welcome gate → guest session with edition 6.5 (honest model badge, kept in URL/storage, resolved server-side); guest limits; exit guest deletes it");
 
     assert.deepEqual(errors, [], "browser console errors");
     ok("no browser console errors");

@@ -7,9 +7,10 @@ import { api } from "@/lib/client/api";
 import type { DictKey } from "@/lib/i18n";
 import { Loadable, PageTitle, useAdminData } from "./shell";
 import { BrandContext, AssistantAvatar } from "@/components/brand-mark";
+import { EDITIONS, type PublicEdition } from "@/lib/editions";
 
 type Settings = {
-  features: Record<"registration_open" | "web_search" | "image_generation" | "file_upload" | "voice" | "memory", boolean>;
+  features: Record<"registration_open" | "web_search" | "image_generation" | "file_upload" | "voice" | "memory" | "guest_access", boolean>;
   limits: Record<"default_daily_tokens" | "requests_per_minute" | "daily_image_generations" | "max_upload_mb" | "max_files_per_message", number>;
   moderation: { blocked_terms: string[]; provider_moderation: boolean };
   search: { provider: "auto" | "tavily" | "brave" | "native"; max_results: number };
@@ -64,6 +65,7 @@ export function AdminSettings() {
     <>
       <PageTitle>{t("admin.settings")}</PageTitle>
       <BrandIconSection />
+      <EditionsSection />
       <Loadable loading={loading} error={error} hasData={!!s}>
         {s && (
           <form onSubmit={save} className="space-y-6">
@@ -217,6 +219,66 @@ function BrandIconSection() {
         <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>{t("admin.brand.upload")}</button>
         {icon?.startsWith("/api/brand/icon") && <button type="button" className="btn btn-ghost" disabled={busy} onClick={reset}>{t("admin.brand.reset")}</button>}
       </div>
+    </section>
+  );
+}
+
+type EditionsData = {
+  map: Record<string, string | null>;
+  editions: PublicEdition[];
+  models: { id: string; name: string; provider: string }[];
+};
+
+/** Map each NEXORA edition to a real chat model, or leave it on the platform default. */
+function EditionsSection() {
+  const { t, te } = useI18n();
+  const { data, error, loading } = useAdminData<EditionsData>("/api/admin/editions");
+  const [map, setMap] = useState<Record<string, string | null>>({});
+  const [msg, setMsg] = useState<{ kind: "error" | "success"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (data) setMap(data.map);
+  }, [data]);
+  const save = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const clean = Object.fromEntries(EDITIONS.map((id) => [id, map[id] || null]));
+      const r = await api<{ map: Record<string, string | null> }>("/api/admin/editions", { method: "PUT", json: clean });
+      setMap(r.map);
+      setMsg({ kind: "success", text: t("common.saved") });
+    } catch (e) {
+      setMsg({ kind: "error", text: te(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="card mb-6 space-y-3 p-5">
+      <h3 className="font-semibold">{t("admin.editions.title")}</h3>
+      <p className="text-sm text-muted">{t("admin.editions.help")}</p>
+      <Loadable loading={loading} error={error} hasData={!!data}>
+        {data && (
+          <div className="space-y-3">
+            {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {EDITIONS.map((id) => (
+                <Field key={id} label={`NEXORA ${id}`}>
+                  <select className="input" value={map[id] ?? ""} onChange={(e) => setMap({ ...map, [id]: e.target.value || null })}>
+                    <option value="">{t("admin.editions.useDefault")}</option>
+                    {data.models.map((m) => (
+                      <option key={m.id} value={m.id}>{m.name} · {m.provider}</option>
+                    ))}
+                  </select>
+                </Field>
+              ))}
+            </div>
+            <div className="flex justify-end">
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>{t("common.save")}</button>
+            </div>
+          </div>
+        )}
+      </Loadable>
     </section>
   );
 }

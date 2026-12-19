@@ -11,6 +11,7 @@ import { sha256 } from "@/lib/server/crypto";
 import { detectFile, storeEncrypted } from "@/lib/server/files";
 import { estimateCost, resolveModel } from "@/lib/server/ai/registry";
 import { openaiGenerateImage } from "@/lib/server/ai/openai";
+import { googleGenerateImage } from "@/lib/server/ai/google";
 import { ProviderError } from "@/lib/server/ai/types";
 import { assertConversation, titleFrom } from "@/lib/server/conversations";
 import { captureError } from "@/lib/server/log";
@@ -24,7 +25,11 @@ const schema = z.object({
   temporary: z.boolean().default(false),
 });
 
-/** Image generation through a configured image model (OpenAI Images API or a compatible server). */
+/**
+ * Image generation through a configured image model: Google Gemini / Imagen, the OpenAI
+ * Images API, or an OpenAI-compatible server. With no image model enabled, the request
+ * fails with "image_model_missing" (the UI explains how an admin enables one).
+ */
 export const POST = route({ auth: "user" }, async ({ req, session }) => {
   const user = session.user;
   const settings = await getSettings();
@@ -36,21 +41,30 @@ export const POST = route({ auth: "user" }, async ({ req, session }) => {
   const resolved = await resolveModel(null, "image");
   if (!resolved) throw new AppError("image_model_missing", 400);
   const { model, provider } = resolved;
-  if (provider.type !== "openai" && provider.type !== "openai_compatible") throw new AppError("image_model_missing", 400);
+  const generate =
+    provider.type === "google" ? googleGenerateImage
+    : provider.type === "openai" || provider.type === "openai_compatible" ? openaiGenerateImage
+    : null;
+  if (!generate) throw new AppError("image_provider_unsupported", 400, { provider: provider.type });
 
   await moderateInput(user.id, input.prompt, settings, req.signal);
   const persist = !input.temporary && user.saveHistory;
 
   let result;
   try {
-    result = await openaiGenerateImage(provider, model.modelId, input.prompt, AbortSignal.any([req.signal, AbortSignal.timeout(170_000)]));
+    result = await generate(provider, model.modelId, input.prompt, AbortSignal.any([req.signal, AbortSignal.timeout(170_000)]));
   } catch (e) {
     await recordUsage({ userId: user.id, modelId: model.id, modelLabel: model.displayName, providerType: provider.type, kind: "image", tokensIn: 0, tokensOut: 0, costUsd: 0, success: false });
-    if (e instanceof ProviderError) throw new AppError(e.code, 502);
-    await captureError("image", e);
+    if (e instanceof ProviderError) {
+      if (e.code === "provider_bad_request") await captureError("image", e, { model: model.modelId, provider: provider.type });
+      // Blocked / no-image answers are about the prompt (422); everything else is the provider (502).
+      throw new AppError(e.code, e.code === "image_blocked" || e.code === "image_no_output" ? 422 : 502, { model: model.displayName });
+    }
+    if ((e as Error).name === "AbortError" || (e as Error).name === "TimeoutError") throw new AppError("timeout", 504);
+    await captureError("image", e, { model: model.modelId, provider: provider.type });
     throw e;
   }
-  const detected = detectFile(result.bytes, "image.png");
+  const detected = detectFile(result.bytes, "image.png"); // never trust the provider's MIME type
   if (detected.kind !== "image") throw new AppError("provider_bad_request", 502);
 
   const fileId = crypto.randomUUID();
@@ -88,7 +102,11 @@ export const POST = route({ auth: "user" }, async ({ req, session }) => {
       ))!.id;
       await tx.query("UPDATE conversations SET updated_at = now() WHERE id = $1", [conversationId]);
     }
-    return { conversationId, title, userMessageId, assistantMessageId, caption, file: { id: fileId, filename, mime: detected.mime, kind: "generated" } };
+    return {
+      conversationId, title, userMessageId, assistantMessageId, caption,
+      model: { id: model.id, name: model.displayName },
+      file: { id: fileId, filename, mime: detected.mime, kind: "generated" },
+    };
   });
   return ok(out);
 });

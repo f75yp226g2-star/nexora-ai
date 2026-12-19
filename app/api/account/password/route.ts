@@ -10,6 +10,8 @@ import { isStrongPassword, passwordSchema } from "@/lib/validation";
 const schema = z.object({ currentPassword: passwordSchema, newPassword: passwordSchema });
 
 export const POST = route({ auth: "user", verified: false }, async ({ req, session, ip }) => {
+  // Guests have no password or email; they keep their data only until they exit.
+  if (session.user.isGuest) throw new AppError("guest_not_allowed", 403);
   await enforce(`pwchange:${session.user.id}`, 10, 3600);
   const input = await body(req, schema);
   if (!isStrongPassword(input.newPassword)) throw new AppError("weak_password");

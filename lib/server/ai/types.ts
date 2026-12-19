@@ -69,7 +69,9 @@ export class ProviderError extends Error {
       | "provider_bad_request"
       | "provider_unavailable"
       | "provider_unreachable"
-      | "provider_not_configured",
+      | "provider_not_configured"
+      | "image_blocked"
+      | "image_no_output",
     public detail = "",
   ) {
     super(`${code}${detail ? `: ${detail}` : ""}`);

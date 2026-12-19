@@ -2,7 +2,7 @@ import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { z, ZodError } from "zod";
 import { AppError } from "./errors";
-import { captureError } from "./log";
+import { captureError, errorRef } from "./log";
 import { CSRF_COOKIE, isEmailVerificationRequired, sessionFromRequest, type Session } from "./auth";
 import { env } from "./env";
 import { safeEqual } from "./crypto";
@@ -97,8 +97,10 @@ export function errorResponse(e: unknown, req?: NextRequest) {
     );
   }
   if (e instanceof SyntaxError) return NextResponse.json({ error: "validation" }, { status: 400 });
-  void captureError("api", e, { path: req?.nextUrl.pathname, method: req?.method });
-  return NextResponse.json({ error: "internal" }, { status: 500 });
+  // Unexpected failure: log it with a reference id the user can quote (search the logs for "ref").
+  const ref = errorRef();
+  void captureError("api", e, { ref, path: req?.nextUrl.pathname, method: req?.method });
+  return NextResponse.json({ error: "internal", ref }, { status: 500 });
 }
 
 const MAX_JSON_BYTES = 1_000_000;

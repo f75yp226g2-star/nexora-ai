@@ -50,7 +50,7 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
 export type MenuItem = { label: string; onSelect: () => void; danger?: boolean; icon?: React.ReactNode } | "separator";
 
 /** Dropdown menu with keyboard support (arrows, Enter, Escape). */
-export function Menu({ label, items, trigger, align = "end", up }: { label: string; items: MenuItem[]; trigger: React.ReactNode; align?: "start" | "end"; up?: boolean }) {
+export function Menu({ label, items, trigger, align = "end", up, triggerClassName = "" }: { label: string; items: MenuItem[]; trigger: React.ReactNode; align?: "start" | "end"; up?: boolean; triggerClassName?: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -71,11 +71,11 @@ export function Menu({ label, items, trigger, align = "end", up }: { label: stri
   };
   return (
     <div className="relative" ref={ref} onKeyDown={onKey}>
-      <button ref={btn} type="button" className="icon-btn" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button ref={btn} type="button" className={`icon-btn ${triggerClassName}`} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         {trigger}
       </button>
       {open && (
-        <div role="menu" className={`absolute z-40 min-w-48 rounded-xl border border-line bg-elev p-1 shadow-xl ${align === "end" ? "end-0" : "start-0"} ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
+        <div role="menu" className={`absolute z-40 min-w-48 max-w-[calc(100vw-1.5rem)] rounded-xl border border-line bg-elev p-1 shadow-xl ${align === "end" ? "end-0" : "start-0"} ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
           {items.map((it, i) =>
             it === "separator" ? (
               <div key={i} className="my-1 h-px bg-line" role="separator" />

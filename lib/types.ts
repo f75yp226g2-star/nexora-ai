@@ -1,3 +1,4 @@
+import type { PublicEdition } from "./editions";
 // Types shared by server and client (no secrets).
 import type { UserPreferences } from "./preferences";
 
@@ -15,6 +16,8 @@ export type PublicUser = {
   customInstructions: string;
   defaultModelId: string | null;
   preferences: UserPreferences;
+  /** Guest session (no email/password; removed after inactivity). */
+  isGuest: boolean;
 };
 
 export type PublicModel = {
@@ -36,6 +39,7 @@ export type Features = {
   file_upload: boolean;
   voice: boolean;
   memory: boolean;
+  guest_access: boolean;
 };
 
 export type Bootstrap = {
@@ -47,6 +51,8 @@ export type Bootstrap = {
   usage: { usedToday: number; dailyLimit: number };
   /** Assistant avatar image URL (admin upload or public/assets file); null → built-in SVG emblem. */
   brand: { assistantIcon: string | null };
+  /** Edition selector entries with the real model behind each (null → platform default). */
+  editions: PublicEdition[];
 };
 
 export type FileMeta = {
@@ -73,6 +79,8 @@ export type ChatMsg = {
   errorCode?: string | null;
   notices?: { code: string; files?: string[] }[];
   persisted: boolean;
+  /** Thumbs up (1) / down (-1) given by the user. */
+  feedback?: 1 | -1 | null;
 };
 
 export type ConversationSummary = { id: string; title: string; archived: boolean; pinned: boolean; updated_at: string };

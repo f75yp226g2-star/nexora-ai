@@ -51,3 +51,15 @@ honestly. Report vulnerabilities privately to the operator of your deployment.
 - **Without SMTP**, users cannot verify themselves; an admin must verify them (or disable
   verification).
 - `style-src 'unsafe-inline'` is allowed for KaTeX math rendering; scripts remain nonce-only.
+
+## Guests, feedback and upload errors
+- Guest accounts are ordinary rows protected by the same RLS policies.
+  - The `users_guard_privileged` trigger (migration 004) also stops users from changing
+    `is_guest`.
+  - Guests cannot set a password, enable MFA, or use password-based deletion.
+  - Guest creation is rate-limited per IP.
+- `message_feedback` has an owner-only RLS policy, plus read access for staff.
+- Error responses never include stack traces or paths. Unexpected errors return a random `ref`,
+  and the details stay in the server log / `error_events`.
+- Generated and uploaded images are type-checked by magic bytes, never by the provider's or
+  browser's declared type, and are served with `nosniff` and a sandboxing CSP.

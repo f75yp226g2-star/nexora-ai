@@ -9,10 +9,14 @@ import { SettingsDialog } from "../settings/settings-dialog";
 import { Alert, Dialog, Field, Menu, Spinner } from "../ui";
 import { Sidebar } from "./sidebar";
 import { MessageView } from "./message-view";
-import { Composer } from "./composer";
+import { Composer, type Uploading } from "./composer";
+import { EditionMenu } from "../edition-picker";
 import { api, ApiError, ndjson, rawApi } from "@/lib/client/api";
 import { speak, stopSpeaking, synthesisSupported } from "@/lib/client/speech";
 import { detectScriptLocale, LOCALE_BCP47 } from "@/lib/i18n/config";
+import { prepareUpload } from "@/lib/client/upload";
+import { isImageRequest } from "@/lib/image-intent";
+import { DEFAULT_EDITION, EDITION_STORAGE_KEY, isEdition, type EditionId } from "@/lib/editions";
 import type { Bootstrap, ChatMsg, ConversationSummary, FileMeta, Source } from "@/lib/types";
 
 type StreamEvent =
@@ -76,9 +80,15 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
   const [imageMode, setImageMode] = useState(false);
   const [temporary, setTemporary] = useState(false);
   const [attachments, setAttachments] = useState<FileMeta[]>([]);
-  const [uploading, setUploading] = useState<string[]>([]);
+  const [uploading, setUploading] = useState<Uploading[]>([]);
   const [busy, setBusy] = useState(false);
+  /** Synchronous guard: React state updates are async, so a fast double submit could pass `busy`. */
+  const busyRef = useRef(false);
   const [banner, setBanner] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [edition, setEdition] = useState<EditionId>(DEFAULT_EDITION);
+  /** Read the next assistant reply aloud (voice mode). */
+  const speakReply = useRef(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [canSpeak, setCanSpeak] = useState(false);
@@ -94,6 +104,42 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
   const ephemeral = temporary || !user.saveHistory;
 
   useEffect(() => setCanSpeak(boot.features.voice && synthesisSupported()), [boot.features.voice]);
+  useEffect(() => {
+    if (!toast) return;
+    const h = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(h);
+  }, [toast]);
+
+  // ---- Edition: URL (?edition=) → localStorage → default; sent with every chat request ----
+  const applyEdition = useCallback(
+    (id: EditionId, opts: { pickModel: boolean }) => {
+      setEdition(id);
+      try {
+        localStorage.setItem(EDITION_STORAGE_KEY, id);
+      } catch {
+        /* storage blocked (private mode): the choice still applies to this tab */
+      }
+      const url = new URL(location.href);
+      url.searchParams.set("edition", id);
+      history.replaceState(history.state, "", url.pathname + url.search);
+      const mapped = boot.editions.find((e) => e.id === id)?.model;
+      if (opts.pickModel && mapped && chatModels.some((m) => m.id === mapped.id)) setModelId(mapped.id);
+    },
+    [boot.editions, chatModels],
+  );
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(location.search).get("edition");
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem(EDITION_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+    const id = isEdition(fromUrl) ? fromUrl : isEdition(stored) ? stored : DEFAULT_EDITION;
+    // An open conversation keeps the model it was using.
+    applyEdition(id, { pickModel: !initialConversationId && (isEdition(fromUrl) || isEdition(stored)) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ---- Conversation list ----
   const loadConversations = useCallback(async () => {
@@ -127,14 +173,14 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
       setAttachments([]);
       setTemporary(false);
       setImageMode(false);
-      if (push) history.pushState(null, "", `/chat/${id}`);
+      if (push) history.pushState(null, "", `/chat/${id}${location.search}`);
       try {
-        const r = await api<{ conversation: { model_id: string | null }; messages: ServerMessage[]; files: FileMeta[] }>(`/api/conversations/${id}`);
+        const r = await api<{ conversation: { model_id: string | null }; messages: ServerMessage[]; files: FileMeta[]; feedback?: Record<string, 1 | -1> }>(`/api/conversations/${id}`);
         const files = new Map(r.files.map((f) => [f.id, f]));
         setMessages(
           r.messages.map((m) => ({
             id: m.id, role: m.role, content: m.content, reasoning: m.reasoning, sources: m.sources ?? [], modelLabel: m.model_label,
-            status: m.status, errorCode: m.error_code, persisted: true,
+            status: m.status, errorCode: m.error_code, persisted: true, feedback: r.feedback?.[m.id] ?? null,
             attachments: m.attachments.map((a) => files.get(a)).filter((f): f is FileMeta => Boolean(f)),
           })),
         );
@@ -173,7 +219,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
     setAttachments([]);
     setImageMode(false);
     setSidebarOpen(false);
-    if (push) history.pushState(null, "", "/chat");
+    if (push) history.pushState(null, "", `/chat${location.search}`);
   }, []);
 
   // Keyboard shortcut: Ctrl/Cmd + Shift + O starts a new chat.
@@ -199,27 +245,31 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
   };
 
   // ---- Uploads ----
+  // Each file is checked and (for large / HEIC photos) converted in the browser first, then
+  // uploaded; every failure shows the file name with the specific reason.
   const uploadFiles = async (files: File[]) => {
     const room = boot.limits.maxFilesPerMessage - attachments.length - uploading.length;
     if (files.length > room) setBanner(t("errors.too_many_files"));
-    for (const file of files.slice(0, Math.max(0, room))) {
-      if (file.size > boot.limits.maxUploadMb * 1024 * 1024) {
-        setBanner(t("errors.file_too_large", { maxMb: boot.limits.maxUploadMb }));
-        continue;
-      }
-      setUploading((u) => [...u, file.name]);
-      try {
-        const fd = new FormData();
-        fd.append("file", file);
-        const r = await api<{ file: FileMeta }>("/api/files", { body: fd });
-        if ((r.file.kind === "image") && model && !model.vision) setBanner(t("chat.imagesUnsupported"));
-        setAttachments((a) => [...a, r.file]);
-      } catch (e) {
-        setBanner(`${file.name}: ${te(e)}`);
-      } finally {
-        setUploading((u) => u.filter((n) => n !== file.name));
-      }
-    }
+    const errors: string[] = [];
+    await Promise.all(
+      files.slice(0, Math.max(0, room)).map(async (original) => {
+        const entry = { id: tempId(), name: original.name };
+        setUploading((u) => [...u, entry]);
+        try {
+          const file = await prepareUpload(original, boot.limits.maxUploadMb);
+          const fd = new FormData();
+          fd.append("file", file, file.name);
+          const r = await api<{ file: FileMeta }>("/api/files", { body: fd });
+          if (r.file.kind === "image" && model && !model.vision) setToast(t("chat.imagesUnsupported"));
+          setAttachments((a) => [...a, r.file]);
+        } catch (e) {
+          errors.push(`${original.name}: ${te(e)}`);
+        } finally {
+          setUploading((u) => u.filter((x) => x.id !== entry.id));
+        }
+      }),
+    );
+    if (errors.length) setBanner(errors.join("\n"));
   };
 
   const removeAttachment = (id: string) => {
@@ -231,6 +281,8 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
   const patchMsg = (id: string, fn: (m: ChatMsg) => ChatMsg) => setMessages((ms) => ms.map((m) => (m.id === id ? fn(m) : m)));
 
   const streamChat = async (opts: { text: string; files: FileMeta[]; regenerate?: boolean; historyBase?: ChatMsg[] }) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBanner(null);
     setBusy(true);
     stickToBottom.current = true;
@@ -248,6 +300,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
     const live = prefs.streamResponses;
     let held = "";
     let heldReasoning = "";
+    let fullText = "";
     const flush = () => {
       if (!held && !heldReasoning) return;
       const text = held;
@@ -263,8 +316,9 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
           message: opts.text,
           fileIds: opts.files.map((f) => f.id),
           modelId: modelId ?? undefined,
+          edition,
           reasoning: reasoning && Boolean(model?.reasoning),
-          webSearch,
+          webSearch: webSearch && canSearch,
           temporary: ephemeral,
           regenerate: Boolean(opts.regenerate) && !ephemeral,
           history: ephemeral ? base.filter((m) => m.content && m.status !== "error").map((m) => ({ role: m.role, content: m.content })) : [],
@@ -280,11 +334,12 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
           }
           if (ev.conversationId && !activeId) {
             setActiveId(ev.conversationId);
-            history.replaceState(null, "", `/chat/${ev.conversationId}`);
+            history.replaceState(null, "", `/chat/${ev.conversationId}${location.search}`);
             const summary: ConversationSummary = { id: ev.conversationId, title: ev.title ?? "", archived: false, pinned: false, updated_at: new Date().toISOString() };
             setConversations((cs) => [summary, ...cs.filter((c) => c.id !== summary.id)]);
           }
         } else if (ev.t === "text") {
+          fullText += ev.text;
           if (live) patchMsg(assistantId, (m) => ({ ...m, content: m.content + ev.text }));
           else held += ev.text;
         } else if (ev.t === "reasoning") {
@@ -301,6 +356,11 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
           flush();
           const persisted = !ephemeral;
           patchMsg(assistantId, (m) => ({ ...m, status: m.status === "error" ? "error" : ev.status, persisted }));
+          if (speakReply.current && fullText && synthesisSupported()) {
+            const id = assistantId;
+            setSpeakingId(id);
+            speak(fullText, LOCALE_BCP47[detectScriptLocale(fullText) ?? locale], () => setSpeakingId((cur) => (cur === id ? null : cur)));
+          }
         }
       }
       if (!ephemeral) setConversations((cs) => cs.map((c) => (c.id === activeId ? { ...c, updated_at: new Date().toISOString() } : c)));
@@ -320,25 +380,29 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
       }
     } finally {
       abortRef.current = null;
+      speakReply.current = false;
+      busyRef.current = false;
       setBusy(false);
     }
   };
 
   const generateImage = async (prompt: string) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBanner(null);
     setBusy(true);
     const userMsg: ChatMsg = { id: tempId(), role: "user", content: prompt, attachments: [], sources: [], status: "complete", persisted: false };
     const pending: ChatMsg = { id: tempId(), role: "assistant", content: "", attachments: [], sources: [], status: "streaming", persisted: false, notices: [] };
     setMessages((ms) => [...ms, userMsg, pending]);
     try {
-      const r = await api<{ conversationId: string | null; title?: string; userMessageId: string | null; assistantMessageId: string | null; caption: string; file: FileMeta }>(
+      const r = await api<{ conversationId: string | null; title?: string; userMessageId: string | null; assistantMessageId: string | null; caption: string; file: FileMeta; model?: { name: string } }>(
         "/api/images",
         { json: { prompt, conversationId: ephemeral ? undefined : activeId ?? undefined, temporary: ephemeral } },
       );
       setMessages((ms) =>
         ms.map((m) =>
           m.id === pending.id
-            ? { ...m, id: r.assistantMessageId ?? m.id, content: r.caption, attachments: [r.file], status: "complete", persisted: Boolean(r.assistantMessageId) }
+            ? { ...m, id: r.assistantMessageId ?? m.id, content: r.caption, attachments: [r.file], status: "complete", persisted: Boolean(r.assistantMessageId), modelLabel: r.model?.name ?? m.modelLabel }
             : m.id === userMsg.id
               ? { ...m, id: r.userMessageId ?? m.id, persisted: Boolean(r.userMessageId) }
               : m,
@@ -346,7 +410,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
       );
       if (r.conversationId && !activeId) {
         setActiveId(r.conversationId);
-        history.replaceState(null, "", `/chat/${r.conversationId}`);
+        history.replaceState(null, "", `/chat/${r.conversationId}${location.search}`);
         setConversations((cs) => [{ id: r.conversationId!, title: r.title ?? prompt.slice(0, 60), archived: false, pinned: false, updated_at: new Date().toISOString() }, ...cs]);
       }
     } catch (e) {
@@ -354,12 +418,19 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
       setPrefill(prompt);
       setBanner(te(e));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
 
-  const send = (text: string) => {
-    if (imageMode) return void generateImage(text);
+  const send = (text: string, opts?: { voice?: boolean }) => {
+    if (busyRef.current) return;
+    // Image mode, or a clear "draw / generate an image of…" request when an image model exists.
+    if (imageMode || (hasImageModel && boot.features.image_generation && !attachments.length && isImageRequest(text))) {
+      setPrefill(null);
+      return void generateImage(text);
+    }
+    speakReply.current = Boolean(opts?.voice);
     const files = attachments;
     setAttachments([]);
     setPrefill(null);
@@ -413,9 +484,23 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
     setDeleteTarget(null);
   };
 
-  const signOut = async () => {
+  const sendFeedback = async (id: string, rating: 1 | -1 | 0) => {
+    const previous = messages.find((m) => m.id === id)?.feedback ?? null;
+    patchMsg(id, (m) => ({ ...m, feedback: rating === 0 ? null : rating }));
+    try {
+      await api(`/api/messages/${id}/feedback`, { json: { rating } });
+      if (rating !== 0) setToast(t("chat.feedbackThanks"));
+    } catch (e) {
+      patchMsg(id, (m) => ({ ...m, feedback: previous }));
+      setBanner(te(e));
+    }
+  };
+
+  /** Sign out (or, for guests, delete the guest account) and go to the welcome screen or `to`. */
+  const signOut = async (to = "/") => {
+    if (user.isGuest) await api("/api/auth/guest", { method: "DELETE" }).catch(() => {});
     await api("/api/auth/logout", { json: {} }).catch(() => {});
-    window.location.assign("/login");
+    window.location.assign(to);
   };
 
   const lastAssistantIdx = messages.map((m) => m.role).lastIndexOf("assistant");
@@ -442,7 +527,8 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
           onPin={(c) => void updateConversation(c, { pinned: !c.pinned })}
           onArchive={(c) => void updateConversation(c, { archived: !c.archived })}
           onDelete={setDeleteTarget}
-          onSignOut={signOut}
+          onSignOut={() => void signOut()}
+          onLeave={(to) => void signOut(to)}
           onClose={() => setSidebarOpen(false)}
           onCollapse={toggleSidebar}
           onOpenSettings={() => { setSidebarOpen(false); setSettingsOpen(true); }}
@@ -450,16 +536,25 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
       </div>
 
       <main className="flex min-w-0 flex-1 flex-col" id="main">
-        <header className="no-print flex h-14 shrink-0 items-center gap-1 px-2 sm:px-3">
+        <header className="no-print flex h-14 min-w-0 shrink-0 items-center gap-0.5 px-1.5 sm:gap-1 sm:px-3">
           <button className={`icon-btn ${collapsed ? "" : "md:hidden"}`} onClick={toggleSidebar} aria-label={t("nav.toggleSidebar")} title={t("nav.toggleSidebar")}>
             <Icon.SidebarToggle />
           </button>
           <button className={`icon-btn ${collapsed ? "" : "md:hidden"}`} onClick={() => newChat()} aria-label={t("nav.newChat")} title={t("nav.newChat")}>
             <Icon.NewChat />
           </button>
+          {!noModels && boot.editions.length > 0 && (
+            <EditionMenu
+              editions={boot.editions}
+              value={edition}
+              onChange={(id) => applyEdition(id, { pickModel: true })}
+              fallbackModel={model?.name ?? defaultModel?.name ?? null}
+              disabled={busy}
+            />
+          )}
           {!noModels && (
             <select
-              className="model-pill text-[0.95rem]"
+              className="model-pill min-w-0 max-w-[34vw] shrink truncate text-[0.9rem] text-muted sm:max-w-xs"
               aria-label={t("chat.model")}
               value={modelId ?? ""}
               onChange={(e) => setModelId(e.target.value)}
@@ -472,7 +567,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
           )}
           <div className="flex-1" />
           {!activeId && user.saveHistory && (
-            <button className="icon-btn !w-auto gap-1.5 px-2 text-xs" aria-pressed={temporary} onClick={() => setTemporary((v) => !v)} title={t("chat.temporaryHelp")}>
+            <button className="icon-btn !w-auto shrink-0 gap-1.5 px-2 text-xs" aria-pressed={temporary} onClick={() => setTemporary((v) => !v)} title={t("chat.temporaryHelp")}>
               <Icon.Ghost size={16} /> <span className="hidden sm:inline">{t("chat.temporary")}</span>
             </button>
           )}
@@ -492,6 +587,9 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
 
         <div ref={scrollRef} onScroll={onScroll} className="scrollbar-thin flex-1 overflow-y-auto" aria-live="polite" aria-busy={busy}>
           <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-4 sm:px-6">
+            {user.isGuest && !activeId && messages.length === 0 && (
+              <div className="mb-4"><Alert kind="info">{t("guest.notice")}</Alert></div>
+            )}
             {ephemeral && !activeId && (
               <div className="mb-4"><Alert kind="info">{user.saveHistory ? t("chat.temporaryHelp") : t("chat.historyOff")}</Alert></div>
             )}
@@ -516,9 +614,15 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
                   <span className={user.displayName.trim() ? "text-muted" : ""}>{t("chat.emptyTitle")}</span>
                 </h1>
                 <p className="mt-3 text-sm font-medium text-subtle"><bdi>{t("app.tagline")}</bdi></p>
-                <div className="mx-auto mt-8 grid max-w-2xl gap-2.5 sm:mt-10 sm:grid-cols-2">
+                <div className="mx-auto mt-7 flex max-w-2xl flex-wrap justify-center gap-2 sm:mt-9" data-testid="prompt-chips">
                   {(["chat.s1", "chat.s2", "chat.s3", "chat.s4"] as const).map((k, i) => (
-                    <button key={k} className={`bidi-plain rounded-2xl border border-line bg-elev px-4 py-3.5 text-start text-sm text-muted transition hover:border-accent/40 hover:bg-soft hover:text-fg ${i >= 2 ? "max-sm:hidden" : ""}`} dir="auto" onClick={() => setPrefill(t(k))}>
+                    <button
+                      key={k}
+                      className={`bidi-plain max-w-full truncate rounded-full border border-line bg-elev px-3.5 py-2 text-sm text-muted transition hover:border-accent/40 hover:bg-soft hover:text-fg ${i >= 3 ? "max-sm:hidden" : ""}`}
+                      dir="auto"
+                      title={t(k)}
+                      onClick={() => setPrefill(t(k))}
+                    >
                       {t(k)}
                     </button>
                   ))}
@@ -539,6 +643,8 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
                     onRetry={regenerate}
                     onSpeak={() => onSpeak(m)}
                     onReport={() => setReportTarget(m.id)}
+                    onFeedback={(rating) => void sendFeedback(m.id, rating)}
+                    onNotify={setToast}
                   />
                 ))}
               </div>
@@ -547,9 +653,14 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
         </div>
 
         <div className="mx-auto w-full max-w-3xl px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4" id="composer">
+          {toast && (
+            <div className="mb-2 flex justify-center" role="status">
+              <span className="rounded-full bg-fg px-3 py-1.5 text-xs font-medium text-bg shadow">{toast}</span>
+            </div>
+          )}
           {banner && (
             <div className="mb-2 flex items-start gap-2">
-              <div className="flex-1"><Alert>{banner}</Alert></div>
+              <div className="flex-1 whitespace-pre-line"><Alert>{banner}</Alert></div>
               <button className="icon-btn" onClick={() => setBanner(null)} aria-label={t("common.dismiss")}><Icon.X size={16} /></button>
             </div>
           )}
@@ -561,20 +672,25 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
             uploading={uploading}
             canAttach={boot.features.file_upload}
             canReason={Boolean(model?.reasoning)}
-            canSearch={canSearch}
-            canImage={boot.features.image_generation && hasImageModel}
+            showSearch={boot.features.web_search}
+            searchReady={canSearch}
+            showImage={boot.features.image_generation}
+            imageReady={hasImageModel}
             canVoice={boot.features.voice}
             reasoning={reasoning}
-            webSearch={webSearch}
+            webSearch={webSearch && canSearch}
             imageMode={imageMode}
             onReasoning={setReasoning}
             onWebSearch={setWebSearch}
-            onImageMode={setImageMode}
+            onImageMode={(v) => {
+              setImageMode(v);
+              if (v && !hasImageModel) setBanner(t(user.role === "admin" ? "chat.imageSetupAdmin" : "errors.image_model_missing"));
+            }}
             onFiles={(f) => void uploadFiles(f)}
             onRemoveAttachment={removeAttachment}
             onSend={send}
             onStop={() => abortRef.current?.abort()}
-            onError={(code) => setBanner(te(code))}
+            onError={(code) => setBanner(te(code === "mic_denied" && /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? "mic_denied_ios" : code))}
             prefill={prefill}
             enterToSend={prefs.enterToSend}
           />

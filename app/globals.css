@@ -315,6 +315,12 @@ body {
   animation: spin 1s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+.listening-pulse { animation: listen-pulse 1.4s ease-in-out infinite; }
+@keyframes listen-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 35%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--danger) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .listening-pulse { animation: none; } }
 
 .scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 
@@ -326,3 +332,49 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ---- Welcome gate (always dark "glass" look, independent of the app theme) ---- */
+.welcome-gate {
+  background: radial-gradient(120% 80% at 50% -10%, #2a2140 0%, #0d0b14 55%, #07060a 100%);
+  color-scheme: dark;
+}
+.welcome-glow {
+  position: absolute; inset: -20% -10% auto; height: 70%;
+  background:
+    radial-gradient(40% 50% at 30% 40%, rgba(201, 162, 255, .22), transparent 70%),
+    radial-gradient(35% 45% at 72% 30%, rgba(245, 213, 138, .16), transparent 70%);
+  filter: blur(30px);
+  pointer-events: none;
+}
+.welcome-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .03));
+  border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .08);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+.welcome-emblem {
+  background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, .14), rgba(255, 255, 255, .03));
+  border: 1px solid rgba(245, 213, 138, .35);
+  box-shadow: 0 0 40px rgba(201, 162, 255, .25), inset 0 1px 0 rgba(255, 255, 255, .15);
+}
+.welcome-tagline {
+  background: linear-gradient(90deg, #f5d58a, #e9d6ff 60%, #c9a2ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.welcome-primary, .welcome-secondary, .welcome-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 3rem; border-radius: 999px; padding: .7rem 1.25rem;
+  font-weight: 600; font-size: .95rem; transition: transform .12s, background .15s, border-color .15s, opacity .15s;
+}
+.welcome-primary { background: linear-gradient(135deg, #f5d58a, #e6b8ff); color: #14101c; box-shadow: 0 10px 30px -10px rgba(230, 184, 255, .55); }
+.welcome-primary:hover { transform: translateY(-1px); }
+.welcome-secondary { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); color: #fff; }
+.welcome-secondary:hover { background: rgba(255, 255, 255, .13); }
+.welcome-ghost { color: rgba(255, 255, 255, .8); border: 1px dashed rgba(255, 255, 255, .2); }
+.welcome-ghost:hover { color: #fff; border-color: rgba(255, 255, 255, .4); }
+.welcome-ghost:disabled { opacity: .6; cursor: progress; }
+.welcome-primary:focus-visible, .welcome-secondary:focus-visible, .welcome-ghost:focus-visible { outline: 2px solid #f5d58a; outline-offset: 3px; }
+.welcome-select { background: rgba(255, 255, 255, .06) !important; border-color: rgba(255, 255, 255, .14) !important; color: #fff !important; }
+.welcome-select option { color: #111; }
+@media (prefers-reduced-motion: reduce) { .welcome-primary:hover { transform: none; } }

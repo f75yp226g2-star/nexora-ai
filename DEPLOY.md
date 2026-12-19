@@ -90,6 +90,26 @@ Done. Every time you push changes to GitHub, Railway rebuilds and updates the si
 
 ## Good to know
 
+- **Uploads fail ("file storage" or "ref …" message)?** Check, in this order:
+  1. A **volume is attached at `/app/storage`** (step 4). Without it, every redeploy wipes
+     uploads, and old files report "no longer stored on the server".
+  2. **Don't set `ENCRYPTION_KEY` yourself** unless it is 32 random bytes (`openssl rand -base64
+     32`). A wrong value now shows "File storage isn't set up correctly". If you leave it unset,
+     the app creates one in the volume.
+  3. If the message ends with **(ref XXXXXXXX)**, open **Deploy Logs**, search for that ref, and
+     you'll see the exact server error. Admin → Errors lists it too.
+  4. Images over 5 MB and iPhone HEIC photos are shrunk / converted in the browser before upload.
+     Other files can be up to the size set in Admin → Platform settings ("Max upload size",
+     20 MB by default).
+- **Voice input on iPhone:** it needs Safari, with the microphone allowed for the site (Settings →
+  Apps → Safari → Microphone) and Speech Recognition allowed (Settings → Privacy & Security).
+  The site must be opened over `https://`.
+- **Image generation** is off until you enable an image model. Go to Admin → AI providers → Google
+  Gemini → Models → **Gemini 2.5 Flash Image** → enable. Image output is **billed by Google**, so
+  your key's project needs billing. Without an image model, "Create image" explains that none is
+  enabled.
+- **Guests and editions:** "Continue as guest" can be turned off in Admin → Platform settings.
+  Map editions (3.5 … 6.5) to models in Admin → Platform settings → Editions.
 - **Other people signing up:** no email server is configured, so new users can't verify their
   email themselves. Verify them in **Admin → Users** ("Mark email verified"). To send real
   emails, add a variable `SMTP_URL` (from an email service such as Postmark, Resend or

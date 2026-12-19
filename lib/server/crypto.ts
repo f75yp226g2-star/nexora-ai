@@ -4,6 +4,16 @@ import { env } from "./env";
 
 let keyCache: { raw: string; key: Buffer } | null = null;
 
+/** Why the configured ENCRYPTION_KEY cannot be used, or null when it is valid. */
+export function encryptionKeyProblem(): string | null {
+  try {
+    key();
+    return null;
+  } catch (e) {
+    return (e as Error).message;
+  }
+}
+
 /** 32-byte AES-256-GCM key from ENCRYPTION_KEY (base64 or 64 hex chars). */
 function key(): Buffer {
   const raw = env().ENCRYPTION_KEY.trim();

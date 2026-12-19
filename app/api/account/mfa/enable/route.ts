@@ -10,6 +10,8 @@ import { audit } from "@/lib/server/log";
 const schema = z.object({ code: z.string().trim().regex(/^\d{6}$/) });
 
 export const POST = route({ auth: "user", verified: false }, async ({ req, session, ip }) => {
+  // Guests have no password or email; they keep their data only until they exit.
+  if (session.user.isGuest) throw new AppError("guest_not_allowed", 403);
   await enforce(`mfa-enable:${session.user.id}`, 10, 600);
   const { code } = await body(req, schema);
   const codes = Array.from({ length: 10 }, () => randomToken(6).replace(/[^a-zA-Z0-9]/g, "x").slice(0, 8).toLowerCase());

@@ -20,15 +20,63 @@ type Props = {
   onSpeak: () => void;
   onReport: () => void;
   onRetry: () => void;
+  onFeedback: (rating: 1 | -1 | 0) => void;
+  onNotify: (text: string) => void;
 };
+
+/** Share a file through the system share sheet when available, else download it. */
+async function shareFile(f: FileMeta): Promise<"shared" | "downloaded" | "cancelled"> {
+  const url = `/api/files/${f.id}`;
+  try {
+    const res = await fetch(url, { credentials: "same-origin" });
+    if (!res.ok) throw new Error(String(res.status));
+    const blob = await res.blob();
+    const file = new File([blob], f.filename, { type: blob.type || f.mime });
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: f.filename });
+      return "shared";
+    }
+  } catch (e) {
+    if ((e as Error).name === "AbortError") return "cancelled";
+  }
+  downloadFile(f);
+  return "downloaded";
+}
+
+function downloadFile(f: FileMeta) {
+  const a = document.createElement("a");
+  a.href = `/api/files/${f.id}?download=1`;
+  a.download = f.filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
 
 export function Attachment({ f }: { f: FileMeta }) {
   const { t } = useI18n();
-  if (f.kind === "image" || f.kind === "generated") {
+  if (f.kind === "generated") {
+    return (
+      <figure className="group/img relative w-fit max-w-full overflow-hidden rounded-2xl border border-line">
+        <a href={`/api/files/${f.id}`} target="_blank" rel="noopener">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/api/files/${f.id}`} alt={f.filename} className="block max-h-[28rem] w-auto max-w-full" loading="lazy" />
+        </a>
+        <figcaption className="absolute end-2 top-2 flex gap-1">
+          <button type="button" className="icon-btn !h-8 !w-8 !rounded-full bg-black/55 !text-white backdrop-blur hover:bg-black/70" onClick={() => downloadFile(f)} aria-label={`${t("chat.download")}: ${f.filename}`} title={t("chat.download")}>
+            <Icon.Download size={16} />
+          </button>
+          <button type="button" className="icon-btn !h-8 !w-8 !rounded-full bg-black/55 !text-white backdrop-blur hover:bg-black/70" onClick={() => void shareFile(f)} aria-label={`${t("chat.share")}: ${f.filename}`} title={t("chat.share")}>
+            <Icon.Share size={16} />
+          </button>
+        </figcaption>
+      </figure>
+    );
+  }
+  if (f.kind === "image") {
     return (
       <a href={`/api/files/${f.id}`} target="_blank" rel="noopener" className="block overflow-hidden rounded-xl border border-line">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/api/files/${f.id}`} alt={f.filename} className={f.kind === "generated" ? "max-h-[28rem] w-auto" : "max-h-48 w-auto"} loading="lazy" />
+        <img src={`/api/files/${f.id}`} alt={f.filename} className="max-h-48 w-auto" loading="lazy" />
       </a>
     );
   }
@@ -48,7 +96,7 @@ const NOTICE_KEYS: Record<string, DictKey> = {
   history_trimmed: "chat.historyTrimmed",
 };
 
-export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speaking, onRegenerate, onSpeak, onReport, onRetry }: Props) {
+export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speaking, onRegenerate, onSpeak, onReport, onRetry, onFeedback, onNotify }: Props) {
   const { t, te } = useI18n();
   const [copied, setCopied] = useState(false);
 
@@ -68,9 +116,25 @@ export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speak
   }
 
   const copy = async () => {
-    await navigator.clipboard.writeText(msg.content);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await navigator.clipboard.writeText(msg.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      onNotify(t("chat.copyFailed"));
+    }
+  };
+  const shareText = async () => {
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ text: msg.content });
+        return;
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+      }
+    }
+    await copy();
+    onNotify(t("chat.shareCopied"));
   };
   const streaming = msg.status === "streaming";
   const exportUrl = (format: string) => `/api/conversations/${conversationId}/export?format=${format}&messageId=${msg.id}`;
@@ -134,18 +198,15 @@ export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speak
             {isLast && !busy && <button className="btn !py-1 text-xs" onClick={onRetry}>{t("common.retry")}</button>}
           </div>
         )}
-        {!streaming && msg.content && (
+        {!streaming && (msg.content || msg.attachments.length > 0) && (
           <div
             className={`-ms-2 flex items-center gap-0.5 text-muted transition-opacity ${isLast ? "" : "md:opacity-0 md:group-hover/msg:opacity-100 md:focus-within:opacity-100"}`}
             role="toolbar"
             aria-label={t("chat.messageActions")}
           >
-            <button className="icon-btn !h-8 !w-8" onClick={copy} aria-label={t("common.copy")} title={t("common.copy")}>
-              {copied ? <Icon.Check size={16} /> : <Icon.Copy size={16} />}
-            </button>
-            {canSpeak && (
-              <button className="icon-btn !h-8 !w-8" onClick={onSpeak} aria-pressed={speaking} aria-label={speaking ? t("chat.stopReading") : t("chat.readAloud")} title={speaking ? t("chat.stopReading") : t("chat.readAloud")}>
-                <Icon.Speaker size={16} />
+            {msg.content && (
+              <button className="icon-btn !h-8 !w-8" onClick={copy} aria-label={t("common.copy")} title={t("common.copy")}>
+                {copied ? <Icon.Check size={16} /> : <Icon.Copy size={16} />}
               </button>
             )}
             {isLast && !busy && (
@@ -153,22 +214,59 @@ export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speak
                 <Icon.Refresh size={16} />
               </button>
             )}
-            {msg.persisted && conversationId && (
+            {msg.persisted && !msg.id.startsWith("tmp-") && (
               <>
-                <Menu
-                  label={t("common.export")}
-                  align="start"
-                  trigger={<Icon.Download size={16} />}
-                  items={[
-                    { label: t("chat.exportMd"), onSelect: () => (window.location.href = exportUrl("md")) },
-                    { label: t("chat.exportDocx"), onSelect: () => (window.location.href = exportUrl("docx")) },
-                  ]}
-                />
-                <button className="icon-btn !h-8 !w-8" onClick={onReport} aria-label={t("chat.report")} title={t("chat.report")}>
-                  <Icon.Flag size={16} />
+                <button
+                  className={`icon-btn !h-8 !w-8 ${msg.feedback === 1 ? "!text-accent" : ""}`}
+                  onClick={() => onFeedback(msg.feedback === 1 ? 0 : 1)}
+                  aria-pressed={msg.feedback === 1}
+                  aria-label={t("chat.goodResponse")}
+                  title={t("chat.goodResponse")}
+                >
+                  <Icon.ThumbUp size={16} />
+                </button>
+                <button
+                  className={`icon-btn !h-8 !w-8 ${msg.feedback === -1 ? "!text-accent" : ""}`}
+                  onClick={() => onFeedback(msg.feedback === -1 ? 0 : -1)}
+                  aria-pressed={msg.feedback === -1}
+                  aria-label={t("chat.badResponse")}
+                  title={t("chat.badResponse")}
+                >
+                  <Icon.ThumbDown size={16} />
                 </button>
               </>
             )}
+            {msg.content && (
+              <Menu
+                label={t("chat.shareExport")}
+                align="start"
+                up
+                trigger={<Icon.Share size={16} />}
+                items={[
+                  { label: t("chat.share"), icon: <Icon.Share size={15} />, onSelect: () => void shareText() },
+                  ...(msg.persisted && conversationId
+                    ? [
+                        { label: t("chat.exportMd"), icon: <Icon.Download size={15} />, onSelect: () => (window.location.href = exportUrl("md")) },
+                        { label: t("chat.exportDocx"), icon: <Icon.Download size={15} />, onSelect: () => (window.location.href = exportUrl("docx")) },
+                      ]
+                    : []),
+                ]}
+              />
+            )}
+            {(canSpeak && msg.content) || (msg.persisted && conversationId) ? (
+              <Menu
+                label={t("chat.more")}
+                align="start"
+                up
+                trigger={<Icon.Dots size={16} />}
+                items={[
+                  ...(canSpeak && msg.content
+                    ? [{ label: speaking ? t("chat.stopReading") : t("chat.readAloud"), icon: <Icon.Speaker size={15} />, onSelect: onSpeak }]
+                    : []),
+                  ...(msg.persisted && conversationId ? [{ label: t("chat.report"), icon: <Icon.Flag size={15} />, onSelect: onReport }] : []),
+                ]}
+              />
+            ) : null}
           </div>
         )}
       </div>

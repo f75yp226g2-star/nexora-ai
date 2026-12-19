@@ -30,7 +30,9 @@ export function I18nProvider({ locale, dict, children }: { locale: Locale; dict:
       if (err instanceof ApiError) {
         const key = `errors.${err.code}` as DictKey;
         const vars = Object.fromEntries(Object.entries(err.extra).filter(([, v]) => typeof v === "string" || typeof v === "number")) as Record<string, string | number>;
-        return key in dict ? t(key, vars) : t("errors.internal");
+        const msg = key in dict ? t(key, vars) : t("errors.internal");
+        // Server errors carry a reference id that matches the server log line.
+        return typeof err.extra.ref === "string" ? `${msg} (ref ${err.extra.ref})` : msg;
       }
       if (typeof err === "string") {
         const key = `errors.${err}` as DictKey;

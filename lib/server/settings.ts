@@ -12,6 +12,8 @@ export const settingsSchema = z.object({
     file_upload: z.boolean(),
     voice: z.boolean(),
     memory: z.boolean(),
+    /** "Continue as guest" on the welcome screen. */
+    guest_access: z.boolean(),
   }),
   limits: z.object({
     default_daily_tokens: z.number().int().min(0).max(1_000_000_000),
@@ -33,7 +35,7 @@ export const settingsSchema = z.object({
 export type PlatformSettings = z.infer<typeof settingsSchema>;
 
 export const DEFAULT_SETTINGS: PlatformSettings = {
-  features: { registration_open: true, web_search: true, image_generation: true, file_upload: true, voice: true, memory: true },
+  features: { registration_open: true, web_search: true, image_generation: true, file_upload: true, voice: true, memory: true, guest_access: true },
   limits: { default_daily_tokens: 200_000, requests_per_minute: 20, daily_image_generations: 20, max_upload_mb: 20, max_files_per_message: 5 },
   moderation: { blocked_terms: [], provider_moderation: false },
   search: { provider: "auto", max_results: 5 },

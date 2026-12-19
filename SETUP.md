@@ -143,6 +143,31 @@ Assistant replies show a built-in SVG sparkle emblem in the theme colours. To us
 The system prompt tells the assistant that it is NEXORA AI, produced by Yazan Mohammad Abu Raad
 (يزن محمد أبو رعد). This is in `BRAND` in `lib/server/ai/context.ts`.
 
+### Image generation
+Choose one image model in Admin → AI providers and enable it:
+- **Google Gemini:** `gemini-2.5-flash-image` is seeded, switched off, because image output is
+  billed. Imagen models (`imagen-…`) work too.
+- **OpenAI:** `gpt-image-1` / `dall-e-3`, or an OpenAI-compatible server.
+
+The first enabled image model is used. `/api/images` returns `image_model_missing`, or
+`image_provider_unsupported`, when nothing suitable is enabled.
+
+### Editions, guests and feedback
+- **Editions:**
+  - `lib/editions.ts` lists the editions (3.5, 4.5, 5, 6, 6.5); append an id to add one.
+  - Admin → Settings → Editions maps each one to an enabled chat model (stored in
+    `platform_settings.editions`).
+  - Chat requests carry `edition`. With no explicit `modelId`, the server uses the edition's
+    model, and otherwise the default.
+- **Guests:**
+  - "Continue as guest" (`POST /api/auth/guest`, 10 per hour per IP) creates a `users.is_guest`
+    account with 50k tokens a day and no password.
+  - `DELETE /api/auth/guest` removes it with all its data.
+  - Idle guests are cleaned up after 7 days.
+  - Toggle with `features.guest_access`.
+- **Feedback:** `POST /api/messages/:id/feedback` with `{ rating: 1 | -1 | 0 }`, stored in
+  `message_feedback` (owner-only RLS, staff can read).
+
 ### User preferences
 
 Each user's preferences are stored in `users.preferences` (migration `003_user_preferences.sql`;

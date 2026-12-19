@@ -10,6 +10,8 @@ import { moderateInput } from "@/lib/server/moderation";
 import { captureError, log } from "@/lib/server/log";
 import { readDecrypted } from "@/lib/server/files";
 import { estimateCost, providerImpl, resolveModel } from "@/lib/server/ai/registry";
+import { EDITIONS } from "@/lib/editions";
+import { getEditionMap } from "@/lib/server/editions";
 import { buildContext, buildSystemPrompt, searchBlock, type FileRec, type HistoryMsg } from "@/lib/server/ai/context";
 import { configuredSearchBackends, webSearch } from "@/lib/server/ai/search";
 import { ProviderError, type Source } from "@/lib/server/ai/types";
@@ -24,6 +26,8 @@ const schema = z.object({
   message: z.string().max(100_000).default(""),
   fileIds: z.array(z.string().uuid()).max(20).default([]),
   modelId: z.string().uuid().optional(),
+  /** Edition picked in the edition selector; used only when no explicit model is sent. */
+  edition: z.enum(EDITIONS).optional(),
   reasoning: z.boolean().default(false),
   webSearch: z.boolean().default(false),
   temporary: z.boolean().default(false),
@@ -55,7 +59,8 @@ export const POST = route({ auth: "user" }, async ({ req, session }) => {
   if (input.fileIds.length && !settings.features.file_upload) throw new AppError("feature_disabled", 403);
   if (input.fileIds.length > settings.limits.max_files_per_message) throw new AppError("too_many_files");
 
-  const resolved = await resolveModel(input.modelId ?? user.defaultModelId, "chat");
+  const editionModel = !input.modelId && input.edition ? (await getEditionMap())[input.edition] ?? null : null;
+  const resolved = await resolveModel(input.modelId ?? editionModel ?? user.defaultModelId, "chat");
   if (!resolved) throw new AppError("model_unavailable", 400);
   const { model, provider } = resolved;
 

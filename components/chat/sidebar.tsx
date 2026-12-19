@@ -24,6 +24,8 @@ type Props = {
   onArchive: (c: ConversationSummary) => void;
   onDelete: (c: ConversationSummary) => void;
   onSignOut: () => void;
+  /** End this session and go to `to` (sign-in or registration). Guests' data is deleted. */
+  onLeave: (to: "/login" | "/register") => void;
   onClose: () => void;
   onCollapse: () => void;
   onOpenSettings: () => void;
@@ -128,8 +130,17 @@ export function Sidebar(p: Props) {
         </div>
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="truncate text-sm font-medium" dir="auto">{p.user.displayName || p.user.email}</div>
-            <div className="truncate text-xs text-muted" dir="ltr">{p.user.email}</div>
+            {p.user.isGuest ? (
+              <>
+                <div className="truncate text-sm font-medium">{t("guest.name")}</div>
+                <div className="truncate text-xs text-muted">{t("guest.temporary")}</div>
+              </>
+            ) : (
+              <>
+                <div className="truncate text-sm font-medium" dir="auto">{p.user.displayName || p.user.email}</div>
+                <div className="truncate text-xs text-muted" dir="ltr">{p.user.email}</div>
+              </>
+            )}
           </div>
           <Menu
             label={t("common.menu")}
@@ -142,7 +153,16 @@ export function Sidebar(p: Props) {
               { label: t("nav.privacy"), onSelect: () => window.open("/privacy", "_blank") },
               { label: t("nav.terms"), onSelect: () => window.open("/terms", "_blank") },
               "separator",
-              { label: t("nav.signOut"), icon: <Icon.Logout size={15} />, onSelect: p.onSignOut },
+              ...(p.user.isGuest
+                ? [
+                    { label: t("guest.createAccount"), icon: <Icon.Sparkle size={15} />, onSelect: () => p.onLeave("/register") },
+                    { label: t("guest.signIn"), icon: <Icon.Logout size={15} />, onSelect: () => p.onLeave("/login") },
+                    { label: t("guest.exit"), icon: <Icon.Trash size={15} />, danger: true, onSelect: p.onSignOut },
+                  ]
+                : [
+                    { label: t("nav.switchAccount"), icon: <Icon.Logout size={15} />, onSelect: () => p.onLeave("/login") },
+                    { label: t("nav.signOut"), icon: <Icon.Logout size={15} />, onSelect: p.onSignOut },
+                  ]),
             ]}
           />
         </div>

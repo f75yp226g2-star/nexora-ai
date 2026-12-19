@@ -145,3 +145,50 @@ export const googleProvider: ChatProvider = {
     return out;
   },
 };
+
+/**
+ * Image generation through the Gemini API.
+ *  - "imagen-*" models use the Imagen endpoint (models.generateImages).
+ *  - Gemini image models (e.g. "gemini-2.5-flash-image") return the picture as inline
+ *    data from generateContent with the IMAGE response modality.
+ * Nothing is faked: if the API returns no image, the reason (safety block, text-only
+ * answer) is reported as an error.
+ */
+export async function googleGenerateImage(p: ProviderConfig, model: string, prompt: string, signal: AbortSignal) {
+  const ai = client(p);
+  try {
+    if (/^(models\/)?imagen-/.test(model)) {
+      const r = await ai.models.generateImages({
+        model,
+        prompt,
+        config: { numberOfImages: 1, abortSignal: signal },
+      });
+      const img = r.generatedImages?.[0];
+      if (!img?.image?.imageBytes) {
+        throw new ProviderError("image_blocked", img?.raiFilteredReason ?? "no image returned");
+      }
+      return { bytes: Buffer.from(img.image.imageBytes, "base64"), revisedPrompt: img.enhancedPrompt, inputTokens: 0, outputTokens: 0 };
+    }
+    const r = await ai.models.generateContent({
+      model,
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      config: { responseModalities: ["IMAGE", "TEXT"], abortSignal: signal },
+    });
+    const parts = r.candidates?.[0]?.content?.parts ?? [];
+    const image = parts.find((part) => part.inlineData?.data && (part.inlineData.mimeType ?? "").startsWith("image/"));
+    const caption = parts.map((part) => part.text ?? "").join("").trim();
+    if (!image?.inlineData?.data) {
+      const reason = r.promptFeedback?.blockReason ?? r.candidates?.[0]?.finishReason ?? "";
+      if (reason && reason !== "STOP") throw new ProviderError("image_blocked", String(reason));
+      throw new ProviderError("image_no_output", caption.slice(0, 300) || "no image returned");
+    }
+    return {
+      bytes: Buffer.from(image.inlineData.data, "base64"),
+      revisedPrompt: caption || undefined,
+      inputTokens: r.usageMetadata?.promptTokenCount ?? 0,
+      outputTokens: r.usageMetadata?.candidatesTokenCount ?? 0,
+    };
+  } catch (e) {
+    mapError(e);
+  }
+}

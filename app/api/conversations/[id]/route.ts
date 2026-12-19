@@ -17,7 +17,11 @@ export const GET = route<P>({ auth: "user" }, async ({ session, params }) => {
     const files = fileIds.length
       ? await many(tx, "SELECT id, filename, mime, kind, size_bytes, scan_status, text_truncated FROM files WHERE id = ANY($1)", [fileIds])
       : [];
-    return { conversation: c, messages: rows, files };
+    const ids = rows.filter((r) => r.role === "assistant").map((r) => r.id);
+    const feedback = ids.length
+      ? await many<{ message_id: string; rating: number }>(tx, "SELECT message_id, rating FROM message_feedback WHERE message_id = ANY($1)", [ids])
+      : [];
+    return { conversation: c, messages: rows, files, feedback: Object.fromEntries(feedback.map((f) => [f.message_id, f.rating])) };
   });
   return ok(data);
 });

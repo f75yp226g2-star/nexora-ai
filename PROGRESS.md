@@ -97,6 +97,72 @@ The full requirement-to-implementation table is in SECURITY.md.
     (يزن محمد أبو رعد)**. The assistant gives that credit when asked who made it, in Arabic script
     when it replies in Arabic.
 
+### Chat workspace upgrade (composer, images, actions, welcome gate)
+- **Composer:** one row on phones: a **+** menu (Attach files, Web search, Create image,
+  Reasoning), the "Ask NEXORA AI…" input, a microphone for dictation, and one action button.
+  The action button sends when there is text, stops while a reply streams, and starts **voice
+  mode** when the input is empty (speak → message is sent → the reply is read aloud). Menu items
+  that cannot be used right now stay visible but disabled, with the reason ("No image model
+  enabled yet", "Not available for this model, or no search service is configured"). Active tools
+  show as removable chips above the input. A synchronous guard stops double submits (Enter + tap,
+  double tap) in both the composer and the chat state.
+- **Voice input (Web Speech API):** each speech error has its own message: microphone blocked
+  (with iPhone-specific steps), no microphone, no speech heard, network, unsupported language,
+  unsupported browser.
+- **Uploads, end to end:**
+  - The browser checks type and size first. iPhone/HEIC photos and images over 5 MB are converted
+    to JPEG and scaled down (longest side 2560 px) before upload.
+  - The server reports what actually went wrong instead of "internal":
+    - `upload_malformed` (body cut off);
+    - `file_empty`;
+    - `image_too_large`;
+    - `heic_unsupported`;
+    - `storage_misconfigured` (invalid `ENCRYPTION_KEY`);
+    - `storage_unavailable` or `storage_full` (volume missing, read-only or full);
+    - `file_missing` (storage reset after a redeploy without a volume);
+    - `file_unreadable_storage` (encryption key changed).
+  - Any remaining unexpected 500 carries a short **ref** id. The id is shown to the user and
+    logged, so it can be found in the server logs.
+  - Responses from the hosting edge that are not JSON map to clear codes: 502/503 →
+    `server_unreachable`, 504/408 → `timeout`, 429 → `server_busy`, and a 200 that is not JSON →
+    `bad_response`.
+- **Real image generation:**
+  - Google Gemini image models (`generateContent` with IMAGE output) and Imagen
+    (`generateImages`), next to the existing OpenAI Images path.
+  - The image is shown inline with **Download** and **Share** (system share sheet, or download
+    as a fallback).
+  - Safety blocks and replies without an image are reported as errors (`image_blocked`,
+    `image_no_output`), never as a placeholder.
+  - Clear "draw / generate an image of …" requests (en, ar, es, pt, fr, de, tr) go to the image
+    model automatically when one is enabled.
+  - *Gemini 2.5 Flash Image* is seeded **switched off**, because image output is billed by
+    Google.
+- **Message actions:** under each reply: copy, regenerate (last reply), 👍 / 👎 feedback, a
+  share/export menu (share text, Markdown, DOCX) and a "more" menu (read aloud, report). Feedback
+  is stored in `message_feedback`, with row-level security, one rating per reply, and only
+  assistant replies can be rated.
+- **Welcome gate at `/`:**
+  - A dark glass screen with the emblem, the tagline and an edition selector.
+  - Three ways in: **Sign in**, **Create account** and **Continue as guest**.
+  - Visiting `/chat` while signed out leads here. Signed-in users go straight to the chat
+    (`/?welcome=1` shows the gate with "Continue as …").
+- **Guest sessions:**
+  - A guest is a real server-side account (`users.is_guest`), so row-level security, quotas,
+    export and deletion all apply.
+  - Guests get 50k tokens a day, have no password, email or MFA, and are rate-limited per IP.
+  - Guests are removed after 7 idle days.
+  - **Exit guest mode** deletes the account with its chats and files.
+  - The sidebar menu and Settings offer **Switch account** and **Sign out**, or, for guests,
+    **Create account** and **Exit guest mode**.
+- **Editions (3.5, 4.5, 5, 6, 6.5):**
+  - The selector is on the gate and in the chat header.
+  - The choice is saved in localStorage and in the URL (`?edition=`), and sent with every chat
+    request. The server uses the edition's model when no explicit model is sent.
+  - Admins map each edition to a real chat model in **Admin → Settings → Editions**.
+  - Unmapped editions show a "default" badge and name the default model that actually answers.
+  - Adding an edition is one entry in `lib/editions.ts`.
+  - The seed maps 3.5 to Gemini 3.5 Flash-Lite.
+
 ### Admin dashboard
 - Overview with stats and system health.
 - Users: search, role, suspend, verify, token limit, delete.
@@ -113,13 +179,14 @@ README.md, SETUP.md, ARCHITECTURE.md, SECURITY.md, `.env.example`, this file and
 | Check | Command | Result |
 |---|---|---|
 | Typecheck | `npm run typecheck` | pass |
-| Unit + integration | `npm test` | **116/116 pass** (8 files) |
+| Unit + integration | `npm test` | **139/139 pass** (9 files) |
 | — i18n | `tests/unit/i18n.test.ts` | all 14 locales: every key present and non-empty, placeholders match, no English stubs |
 | — DB / RLS | `tests/integration/db.test.ts` | 11/11: isolation, no RLS bypass, privilege-escalation guard, append-only audit, rate limiter |
 | — providers | `tests/unit/providers.test.ts` | wire format for Anthropic, OpenAI/compatible and Gemini, tested against local HTTP servers. Gemini goes through the official SDK: v1 streaming URL, key header, system instruction, Arabic and Hebrew history order and roles, safety refusal, and free-tier daily quota, per-minute limit and bad-key errors |
 | Production build | `npx next build` | pass |
-| End to end | `npm run test:e2e` against `npm start` | **15/15 pass** |
+| End to end | `npm run test:e2e` against `npm start` | **19/19 pass** |
 | Mobile layout | Playwright, 360 px, all 14 locales × `/`, `/login`, `/register`, `/privacy`; Pixel 7, all 14 locales × `/chat`, `/settings` | no horizontal overflow, correct `lang`/`dir`, no console errors |
+| Mobile, chat upgrade | Playwright, Pixel 7 and iPhone SE (375 px) × all 14 locales: welcome gate, guest chat, open + menu, open edition menu | no overflow, no clipped buttons, composer stays one row, RTL in ar/fa/he, no console errors |
 
 The e2e suite drives a real browser through:
 - the admin connecting a test OpenAI-compatible server;
@@ -142,6 +209,16 @@ The e2e suite drives a real browser through:
   - a regular user cannot upload;
   - an uploaded icon is shown, and is served with a sandboxing CSP;
   - reset restores the emblem;
+- image generation through a Gemini-protocol image model: real `generateContent` call with IMAGE
+  output, inline image with download/share, `?download=1` served as an attachment, a safety
+  block reported clearly, and "Draw …" detected without image mode;
+- 👍 feedback saved and shown (user messages cannot be rated);
+- a PNG screenshot (IMG_1374.png) uploading, an oversized image rejected in the browser with the
+  file name and reason, and the server returning `image_too_large` / `heic_unsupported`;
+- the welcome gate: `/chat` redirects there when signed out; edition 6 shows its fallback,
+  edition 6.5 names its mapped model; "Continue as guest" lands in `/chat?edition=6.5` with that
+  model selected; the server resolves the edition when no model is sent; guests cannot set a
+  password; "Exit guest mode" deletes the session;
 - registration and the verification gate;
 - streamed chat, persistence, rename, search and export;
 - a CSV upload being fenced, while an `.exe` is rejected;

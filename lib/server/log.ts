@@ -12,8 +12,16 @@ export function log(level: Level, msg: string, data: Record<string, unknown> = {
 }
 
 /** Records an error for the admin "System health" page and optional alert webhook. */
-export async function captureError(source: string, err: unknown, context: Record<string, unknown> = {}) {
+/** Short id shown to users with a server error so it can be matched to the log line. */
+export function errorRef(): string {
+  return Math.random().toString(36).slice(2, 10).toUpperCase();
+}
+
+/** Log an unexpected error (stdout, error_events, optional webhook). Returns its reference id. */
+export async function captureError(source: string, err: unknown, context: Record<string, unknown> = {}): Promise<string> {
   const e = err instanceof Error ? err : new Error(String(err));
+  const ref = typeof context.ref === "string" ? context.ref : errorRef();
+  context = { ...context, ref };
   log("error", e.message, { source, ...context, stack: e.stack?.split("\n").slice(0, 6).join(" | ") });
   try {
     await asSystem((tx) =>
@@ -36,6 +44,7 @@ export async function captureError(source: string, err: unknown, context: Record
       signal: AbortSignal.timeout(5000),
     }).catch(() => {});
   }
+  return ref;
 }
 
 function safeEnv() {

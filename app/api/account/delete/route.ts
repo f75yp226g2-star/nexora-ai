@@ -13,6 +13,8 @@ const schema = z.object({ password: z.string().min(1).max(200), confirmEmail: z.
 
 /** Permanently deletes the account; database rows cascade, encrypted files are removed from storage. */
 export const POST = route({ auth: "user", verified: false }, async ({ req, session, ip }) => {
+  // Guests have no password or email; they keep their data only until they exit.
+  if (session.user.isGuest) throw new AppError("guest_not_allowed", 403);
   await enforce(`delete:${session.user.id}`, 5, 3600);
   const input = await body(req, schema);
   if (input.confirmEmail !== session.user.email.toLowerCase()) throw new AppError("validation");

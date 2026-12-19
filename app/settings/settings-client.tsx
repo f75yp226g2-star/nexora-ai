@@ -9,6 +9,7 @@ import { PreferencesProvider } from "@/components/preferences-provider";
 import { AccountPanel, AppearancePanel, ChatPanel } from "@/components/settings/panels";
 import { api } from "@/lib/client/api";
 import { isStrongPassword } from "@/lib/validation";
+import { leaveSession } from "@/lib/client/session";
 import type { Bootstrap } from "@/lib/types";
 
 type Tab = "general" | "appearance" | "chat" | "memory" | "security" | "data";
@@ -21,7 +22,7 @@ export function SettingsClient({ boot }: { boot: Bootstrap }) {
     { id: "appearance", label: t("settings.appearance") },
     { id: "chat", label: t("settings.chat") },
     { id: "memory", label: t("settings.memory") },
-    { id: "security", label: t("settings.security") },
+    ...(boot.user.isGuest ? [] : [{ id: "security" as const, label: t("settings.security") }]),
     { id: "data", label: t("settings.data") },
   ];
   return (
@@ -351,10 +352,17 @@ function DataTab({ boot }: { boot: Bootstrap }) {
         <p className="text-sm text-muted">{t("settings.exportHelp")}</p>
         <a className="btn w-fit" href="/api/account/export"><Icon.Download size={16} /> {t("common.export")}</a>
       </Section>
-      <Section title={t("settings.deleteAccount")}>
-        <p className="text-sm text-muted">{t("settings.deleteHelp")}</p>
-        <button className="btn btn-danger w-fit" onClick={() => setOpen(true)}><Icon.Trash size={16} /> {t("settings.deleteAccount")}</button>
-      </Section>
+      {boot.user.isGuest ? (
+        <Section title={t("guest.exit")}>
+          <p className="text-sm text-muted">{t("guest.exitHelp")}</p>
+          <button className="btn btn-danger w-fit" onClick={() => void leaveSession(true, "/")}><Icon.Trash size={16} /> {t("guest.exit")}</button>
+        </Section>
+      ) : (
+        <Section title={t("settings.deleteAccount")}>
+          <p className="text-sm text-muted">{t("settings.deleteHelp")}</p>
+          <button className="btn btn-danger w-fit" onClick={() => setOpen(true)}><Icon.Trash size={16} /> {t("settings.deleteAccount")}</button>
+        </Section>
+      )}
       <Dialog open={open} onClose={() => setOpen(false)} title={t("settings.deleteAccount")}>
         <form onSubmit={del} className="space-y-4">
           {err && <Alert>{err}</Alert>}

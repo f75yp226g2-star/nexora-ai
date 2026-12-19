@@ -17,6 +17,9 @@ export interface GeminiMock {
   close(): Promise<void>;
 }
 
+/** A real 1×1 PNG, so the server's content sniffing accepts it. */
+export const TINY_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
 export function startMockGemini(port = 0, apiKey = "gemini-test-key"): Promise<GeminiMock> {
   const requests: GeminiMock["requests"] = [];
   const json = (res: http.ServerResponse, status: number, body: unknown) => {
@@ -66,6 +69,24 @@ export function startMockGemini(port = 0, apiKey = "gemini-test-key"): Promise<G
         chunk({ candidates: [{ content: { role: "model", parts: [{ text: reply.slice(half) }] }, finishReason: "STOP" }],
           usageMetadata: { promptTokenCount: 40, candidatesTokenCount: 12, totalTokenCount: 52 }, modelVersion: m[1] });
         res.end();
+        return;
+      }
+      // Image models: non-streaming generateContent returning the picture as inline data.
+      const g = req.url?.match(/^\/v1(?:beta)?\/models\/([^:]+):generateContent/);
+      if (req.method === "POST" && g && g[1].includes("image")) {
+        const prompt = ((body?.contents ?? [])[0]?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+        if (!(body?.generationConfig?.responseModalities ?? []).includes("IMAGE")) {
+          json(res, 400, { error: { code: 400, status: "INVALID_ARGUMENT", message: "image models need responseModalities IMAGE" } });
+          return;
+        }
+        if (prompt.includes("BLOCK-TEST")) {
+          json(res, 200, { promptFeedback: { blockReason: "SAFETY" }, candidates: [] });
+          return;
+        }
+        json(res, 200, {
+          candidates: [{ content: { role: "model", parts: [{ text: `Here is: ${prompt}` }, { inlineData: { mimeType: "image/png", data: TINY_PNG } }] }, finishReason: "STOP" }],
+          usageMetadata: { promptTokenCount: 9, candidatesTokenCount: 1290, totalTokenCount: 1299 },
+        });
         return;
       }
       json(res, 404, { error: { code: 404, status: "NOT_FOUND", message: `no route ${req.method} ${req.url}` } });

@@ -23,6 +23,7 @@ export type SessionUser = {
   customInstructions: string;
   defaultModelId: string | null;
   preferences: UserPreferences;
+  isGuest: boolean;
 };
 
 export type Session = { id: string; user: SessionUser; mfaPending: boolean };
@@ -30,7 +31,7 @@ export type Session = { id: string; user: SessionUser; mfaPending: boolean };
 type Row = {
   sid: string; mfa_pending: boolean; last_seen_at: Date; id: string; email: string; display_name: string; role: Role;
   status: string; email_verified_at: Date | null; mfa_enabled: boolean; locale: string; theme: SessionUser["theme"];
-  memory_enabled: boolean; save_history: boolean; custom_instructions: string; default_model_id: string | null; preferences: unknown;
+  memory_enabled: boolean; save_history: boolean; custom_instructions: string; default_model_id: string | null; preferences: unknown; is_guest: boolean;
 };
 
 export async function loadSession(token: string | undefined | null): Promise<Session | null> {
@@ -41,7 +42,7 @@ export async function loadSession(token: string | undefined | null): Promise<Ses
       tx,
       `SELECT s.id AS sid, s.mfa_pending, s.last_seen_at, u.id, u.email, u.display_name, u.role, u.status,
               u.email_verified_at, u.mfa_enabled, u.locale, u.theme, u.memory_enabled, u.save_history,
-              u.custom_instructions, u.default_model_id, u.preferences
+              u.custom_instructions, u.default_model_id, u.preferences, u.is_guest
          FROM sessions s JOIN users u ON u.id = s.user_id
         WHERE s.id = $1 AND s.expires_at > now()`,
       [sid],
@@ -71,6 +72,7 @@ export async function loadSession(token: string | undefined | null): Promise<Ses
         customInstructions: row.custom_instructions,
         defaultModelId: row.default_model_id,
         preferences: normalizePreferences(row.preferences),
+        isGuest: row.is_guest,
       },
     };
   });
