@@ -130,9 +130,11 @@ Done. Every time you push changes to GitHub, Railway rebuilds and updates the si
   speech-to-text service instead, set `TRANSCRIPTION_API_URL` (a full OpenAI-compatible
   `/audio/transcriptions` URL), `TRANSCRIPTION_API_KEY` and optionally `TRANSCRIPTION_MODEL`.
   The microphone needs `https://` (Railway domains already are).
-- **Voice Mode (wave button):** works with no extra variables (turn-by-turn with the device's
-  voice). For natural server speech, add `TTS_API_URL=https://api.openai.com/v1/audio/speech` +
-  `TTS_API_KEY`, or `GEMINI_TTS_MODEL` to use your Gemini key. For full-duplex Realtime, add
+- **Voice Mode (wave button):** the assistant speaks with an AI voice from your existing
+  `GEMINI_API_KEY`; nothing else needs to be set. It uses a free Gemini Flash speech model. If
+  the free quota runs out, the phone's own voice is used until it resets. To use OpenAI's voices
+  instead, add `TTS_API_URL=https://api.openai.com/v1/audio/speech` + `TTS_API_KEY`; set
+  `GEMINI_TTS_MODEL=off` to always use the device voice. For full-duplex Realtime, add
   `REALTIME_MODEL` (e.g. `gpt-realtime`) + `REALTIME_API_KEY` (or `OPENAI_API_KEY`). These are
   paid OpenAI features, so set them only if you want that. Railway notes:
   - Railway has no serverless time limit; a voice turn is one streamed HTTP response (usually

@@ -4,7 +4,7 @@ import { enforce } from "@/lib/server/rate-limit";
 import { getSettings } from "@/lib/server/settings";
 import { beginChatTurn, chatInputSchema, type ChatEvent } from "@/lib/server/chat-turn";
 import { formModelId, readAudio, transcribe } from "@/lib/server/ai/transcribe";
-import { hasServerTts, synthesize } from "@/lib/server/voice";
+import { serverTts, synthesize } from "@/lib/server/voice";
 import { captureError } from "@/lib/server/log";
 import { ProviderError } from "@/lib/server/ai/types";
 import { SentenceSplitter } from "@/lib/voice-text";
@@ -49,7 +49,7 @@ export const POST = route({ auth: "user" }, async ({ req, session }) => {
   const text = (await transcribe(user, { ...audio, lang }, parsed.data.modelId ?? null, AbortSignal.any([req.signal, AbortSignal.timeout(55_000)]))).trim();
   if (!text) throw new AppError("voice_no_speech", 422);
   const turn = await beginChatTurn(user, settings, { ...parsed.data, message: text }, req.signal);
-  const serverTts = await hasServerTts();
+  const ttsKind = await serverTts();
 
   const encoder = new TextEncoder();
   const ttsAbort = new AbortController();
@@ -63,7 +63,7 @@ export const POST = route({ auth: "user" }, async ({ req, session }) => {
         }
       };
       send({ t: "transcript", text });
-      send({ t: "voice", tts: serverTts ? "server" : "browser" });
+      send({ t: "voice", tts: ttsKind ? "server" : "browser" });
 
       const splitter = new SentenceSplitter();
       let seq = 0;
@@ -71,7 +71,7 @@ export const POST = route({ auth: "user" }, async ({ req, session }) => {
       let ttsFailed = false;
       const speak = (sentence: string) => {
         const n = seq++;
-        if (!serverTts || ttsFailed) return void (chain = chain.then(() => send({ t: "say", seq: n, text: sentence })));
+        if (!ttsKind || ttsFailed) return void (chain = chain.then(() => send({ t: "say", seq: n, text: sentence })));
         // Synthesis starts immediately; results are sent in order.
         const audioP = synthesize(sentence, lang, voice, ttsAbort.signal).then((a) => a, (e: unknown) => e as Error);
         chain = chain.then(async () => {
@@ -91,13 +91,18 @@ export const POST = route({ auth: "user" }, async ({ req, session }) => {
         });
       };
 
+      // Gemini's free tier allows few speech requests per minute, so its voice reads the whole
+      // (short, spoken-style) reply in one request; other providers speak sentence by sentence.
+      const whole: string[] = [];
+      const queue = (sentence: string) => (ttsKind === "gemini" ? void whole.push(sentence) : speak(sentence));
       let done: ChatEvent | null = null;
       await turn.run((e) => {
         if (e.t === "done") return void (done = e); // sent after the last audio
         send(e);
-        if (e.t === "text") splitter.push(e.text).forEach(speak);
+        if (e.t === "text") splitter.push(e.text).forEach(queue);
       });
-      splitter.flush().forEach(speak);
+      splitter.flush().forEach(queue);
+      if (whole.length) speak(whole.join(" "));
       await chain;
       if (done) send(done);
       try {

@@ -213,9 +213,20 @@ Markdown, URLs or emoji). There are two transports, both behind the same UI:
      longer threshold while the assistant speaks, to ignore echo), playback is stopped and
      cleared at once and the new speech becomes the next turn.
 
-Server speech: `TTS_API_URL` (OpenAI-compatible `/audio/speech`), else `GEMINI_TTS_MODEL` with
-the Google provider, else the device's `speechSynthesis`. The modal shows which is in use
-("Live", "Turn-based", "Device voice").
+**The assistant's voice** (turn mode), in this order:
+1. `TTS_API_URL` (OpenAI-compatible `/audio/speech`), speaking sentence by sentence.
+2. **Gemini, automatically**, when a Google provider (`GEMINI_API_KEY`) works. The server asks
+   the key's model list (cached for an hour) for a Flash TTS model. It never picks a "Pro"
+   one, which has no free tier. `GEMINI_TTS_MODEL` pins a model, and `off` disables this.
+   Gemini reads the whole short reply in one request, because the free tier allows only a few
+   speech requests per minute. If the quota or rate limit is hit, the modal says so and the
+   device voice takes over for 10 minutes (1 minute for a rate limit). Nothing paid is
+   switched in.
+3. The device's `speechSynthesis`, picking its most natural voice for the language (Google,
+   "Natural", "Enhanced", "Premium" or Siri voices first).
+
+The modal's badge shows which is in use: "Live", "AI voice" or "Device voice". Users can pick
+the voice (Gemini: Kore, Puck, Charon, …).
 
 States are `idle | connecting | listening | thinking | speaking | error`. An error is shown for
 1.8 s, then the session resumes listening (or goes idle if the microphone is gone). Closing the

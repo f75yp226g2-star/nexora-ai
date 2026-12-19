@@ -475,7 +475,8 @@ async function main() {
 
     // --- Voice Mode (turn-based): VAD → /api/voice/turn → STT + chat + speech; mute, interrupt, cleanup ---
     const vcfg = await call(userCtx.request, "GET", "/api/voice/config");
-    assert.deepEqual([vcfg.mode, vcfg.tts], ["turn", "browser"], "no realtime/TTS keys here: turn mode with device voice, and the UI says so");
+    assert.deepEqual([vcfg.mode, vcfg.tts, vcfg.defaultVoice], ["turn", "server", "Kore"], "the Gemini key gives the assistant an AI voice with no extra setup");
+    assert.ok(vcfg.voices.includes("Puck"));
     const vp = await userCtx.newPage();
     vp.on("pageerror", (e) => errors.push(e.message));
     await vp.addInitScript(FAKE_MIC);
@@ -486,9 +487,10 @@ async function main() {
     const VM = "[data-testid=voice-mode]";
     await waitAttr(vp, VM, "data-state", "listening");
     assert.equal(await vp.evaluate(() => (window as unknown as { __gum: number }).__gum), 1, "one microphone request");
-    assert.equal(await vp.getByTestId("voice-transport").textContent(), "Device voice");
+    assert.equal(await vp.getByTestId("voice-transport").textContent(), "AI voice");
     await vp.waitForTimeout(600); // noise calibration
     const vBefore = mock.requests.length;
+    const gvBefore = gmock.requests.length;
     await vp.evaluate(() => (window as unknown as { __talk: (on: boolean) => void }).__talk(true));
     await waitAttr(vp, VM, "data-level", /^(0\.[1-9]|1)/, 3000); // orb follows the real input level
     await vp.waitForTimeout(1200);
@@ -502,7 +504,23 @@ async function main() {
     assert.ok(vChat, "the transcript went through the normal chat pipeline");
     assert.match(vChat!.messages.find((m) => m.role === "system")!.content, /Voice mode[\s\S]*Speak English/, "concise spoken-style instructions");
     await vp.waitForURL(/\/chat\/[0-9a-f-]{36}/);
+    await waitAttr(vp, VM, "data-playing", /^[1-9]/, 15_000); // the AI voice is playing
+    const ttsReqs = gmock.requests.slice(gvBefore).filter((r) => /tts:generateContent/.test(r.path));
+    assert.equal(ttsReqs.length, 1, "one speech request per reply (the free tier allows few per minute)");
+    assert.match(ttsReqs[0].path, /gemini-2\.5-flash-preview-tts/, "a Flash TTS model, never the paid-only Pro one");
+    assert.match(JSON.stringify(ttsReqs[0].body), /Echo: voice transcript ok/);
+    assert.equal(ttsReqs[0].body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Kore");
     await waitAttr(vp, VM, "data-state", "listening", 20_000); // back to listening after the reply is spoken
+    // Free-tier speech quota used up: clear warning, the device voice takes over, the chat goes on.
+    gmock.ttsQuota = true;
+    await vp.waitForTimeout(400);
+    await vp.evaluate(() => (window as unknown as { __talk: (on: boolean) => void }).__talk(true));
+    await vp.waitForTimeout(1100);
+    await vp.evaluate(() => (window as unknown as { __talk: (on: boolean) => void }).__talk(false));
+    await vp.getByTestId("voice-warning").getByText(/usage limit has been reached[\s\S]*device's voice is used/).waitFor({ timeout: 15_000 });
+    await waitAttr(vp, VM, "data-state", "listening", 20_000);
+    assert.equal((await call(userCtx.request, "GET", "/api/voice/config")).tts, "browser", "no failing speech request on every turn while the quota is out");
+    gmock.ttsQuota = false;
     // Mute: speaking is ignored.
     await vp.getByRole("button", { name: "Mute microphone" }).click();
     await vp.getByTestId("voice-state-label").getByText("Microphone muted").waitFor();

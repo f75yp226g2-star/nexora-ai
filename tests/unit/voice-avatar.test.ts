@@ -134,3 +134,22 @@ describe("voice system instructions", () => {
     expect(spoken).toMatch(/Voice mode/);
   });
 });
+
+describe("AI voice choice", () => {
+  it("picks a free Flash TTS model from the key's model list, never Pro", async () => {
+    const { pickGeminiTtsModel } = await import("@/lib/voice-text");
+    expect(pickGeminiTtsModel(["gemini-3.5-flash-lite", "gemini-2.5-pro-preview-tts", "gemini-2.5-flash-preview-tts"])).toBe("gemini-2.5-flash-preview-tts");
+    expect(pickGeminiTtsModel(["gemini-2.5-flash-preview-tts", "gemini-3-flash-tts"])).toBe("gemini-3-flash-tts");
+    expect(pickGeminiTtsModel(["gemini-2.5-pro-preview-tts", "gemini-3.5-flash-lite"])).toBeNull();
+  });
+  it("prefers a natural device voice for the chosen language and honours the user's pick", async () => {
+    const { bestDeviceVoice } = await import("@/lib/client/voice-session");
+    const v = (name: string, lang: string) => ({ name, lang, localService: true });
+    const list = [v("Albert", "en-US"), v("Samantha (Enhanced)", "en-US"), v("Google UK English Female", "en-GB"), v("Maged", "ar-SA"), v("Microsoft Hamed Online (Natural)", "ar-SA")];
+    expect(bestDeviceVoice(list, "en", null)?.name).toBe("Samantha (Enhanced)");
+    expect(bestDeviceVoice([v("Albert", "en-US"), v("Google US English", "en-US")], "en", null)?.name).toBe("Google US English");
+    expect(bestDeviceVoice(list, "ar", null)?.name).toBe("Microsoft Hamed Online (Natural)");
+    expect(bestDeviceVoice(list, "en", "Albert")?.name).toBe("Albert");
+    expect(bestDeviceVoice([v("Thomas", "fr-FR")], "ar", null)).toBeNull();
+  });
+});

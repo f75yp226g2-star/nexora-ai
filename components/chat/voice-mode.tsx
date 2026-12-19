@@ -29,6 +29,7 @@ export function useVoiceMode(uiLocale: string, handlers: Handlers) {
   const [config, setConfig] = useState<VoiceConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
   const [captions, setCaptions] = useState<{ user: string; assistant: string }>({ user: "", assistant: "" });
   const [lang, setLangState] = useState<VoiceLang>("en");
   const [voice, setVoiceState] = useState<string | null>(null);
@@ -42,6 +43,7 @@ export function useVoiceMode(uiLocale: string, handlers: Handlers) {
     setState("idle");
     setError(null);
     setNotice(null);
+    setWarning(null);
   }, []);
 
   const start = useCallback(() => {
@@ -54,6 +56,7 @@ export function useVoiceMode(uiLocale: string, handlers: Handlers) {
     setCaptions({ user: "", assistant: "" });
     setError(null);
     setNotice(null);
+    setWarning(null);
     setMuted(false);
     const s = new VoiceSession({
       lang: l,
@@ -67,6 +70,7 @@ export function useVoiceMode(uiLocale: string, handlers: Handlers) {
         },
         config: setConfig,
         error: (code) => setError(code),
+        warning: (code) => setWarning(code),
         caption: (role, text) => setCaptions((c) => (role === "user" ? { user: text, assistant: "" } : { ...c, assistant: text })),
         turnStart: (t) => h.current.onTurnStart(t),
         turnEnd: (t) => h.current.onTurnEnd(t),
@@ -112,6 +116,7 @@ export function useVoiceMode(uiLocale: string, handlers: Handlers) {
       config={config}
       error={error}
       notice={notice}
+      warning={warning}
       captions={captions}
       lang={lang}
       voice={voice}
@@ -141,6 +146,7 @@ function VoiceModal(p: {
   config: VoiceConfig | null;
   error: string | null;
   notice: string | null;
+  warning: string | null;
   captions: { user: string; assistant: string };
   lang: VoiceLang;
   voice: string | null;
@@ -263,7 +269,7 @@ function VoiceModal(p: {
           )}
         </div>
         <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-xs text-white/70" data-testid="voice-transport">
-          {p.config ? (p.config.mode === "realtime" && p.session.current?.transport !== "turn" ? t("voice.realtime") : p.config.tts === "browser" ? t("voice.browserVoice") : t("voice.turnBased")) : "…"}
+          {p.config ? (p.config.mode === "realtime" && p.session.current?.transport !== "turn" ? t("voice.realtime") : p.config.tts === "browser" ? t("voice.browserVoice") : t("voice.aiVoice")) : "…"}
         </span>
       </div>
 
@@ -274,6 +280,7 @@ function VoiceModal(p: {
           <div className="text-lg font-medium" data-testid="voice-state-label">{stateLabel}</div>
           {p.error && <div className="mt-2 max-w-md text-sm text-red-200" role="alert">{te(p.error)}</div>}
           {p.notice && !p.error && <div className="mt-2 max-w-md text-sm text-white/70">{t(p.notice as DictKey)}</div>}
+          {p.warning && !p.error && <div className="mt-2 max-w-md text-sm text-amber-200" data-testid="voice-warning">{te(p.warning)} {t("voice.deviceVoiceNow")}</div>}
         </div>
         <div className="w-full max-w-xl space-y-2 text-center" data-testid="voice-captions">
           {p.captions.user && <p className="line-clamp-2 text-sm text-white/60" dir="auto" data-role="user">{p.captions.user}</p>}

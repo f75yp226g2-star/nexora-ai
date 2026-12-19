@@ -5,8 +5,9 @@ import { AppError } from "./errors";
 import { isUsable, toProviderConfig, type ProviderRow } from "./ai/registry";
 import { ProviderError, providerErrorFromStatus, type ProviderConfig } from "./ai/types";
 import { readErrorDetail } from "./ai/sse";
-import { pcmToWav } from "@/lib/voice-text";
+import { pcmToWav, pickGeminiTtsModel } from "@/lib/voice-text";
 import { GoogleGenAI } from "@google/genai";
+import { mapError as mapGeminiError } from "./ai/google";
 
 export const OPENAI_VOICES = ["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse"];
 export const REALTIME_VOICES = ["marin", "cedar", "alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse"];
@@ -34,26 +35,61 @@ async function googleProvider(): Promise<ProviderConfig | null> {
   return p ? toProviderConfig(p) : null;
 }
 
+/**
+ * Gemini speech model for the AI voice. GEMINI_TTS_MODEL wins ("off" disables it); otherwise the
+ * Google key's own model list is asked once an hour for a Flash TTS model. "Pro" TTS models are
+ * never picked automatically: they have no free tier.
+ */
+const discovery = new Map<string, { model: string | null; at: number }>();
+async function geminiTtsModel(p: ProviderConfig): Promise<string | null> {
+  const configured = env().GEMINI_TTS_MODEL;
+  if (configured) return configured;
+  const key = `${p.id}:${p.baseUrl ?? ""}`;
+  const hit = discovery.get(key);
+  if (hit && Date.now() - hit.at < (hit.model ? 3600_000 : 600_000)) return hit.model;
+  let model: string | null = null;
+  try {
+    const ai = new GoogleGenAI({ vertexai: false, apiKey: p.apiKey ?? "", ...(p.baseUrl ? { httpOptions: { baseUrl: p.baseUrl } } : {}) });
+    const ids: string[] = [];
+    const pager = await ai.models.list({ config: { pageSize: 100, abortSignal: AbortSignal.timeout(10_000) } });
+    for await (const m of pager) if (m.name) ids.push(m.name.replace(/^models\//, ""));
+    model = pickGeminiTtsModel(ids);
+  } catch {
+    model = null; // unreachable or bad key: the device voice is used; retried in 10 minutes
+  }
+  discovery.set(key, { model, at: Date.now() });
+  return model;
+}
+
+/** After a quota / rate-limit answer, use the device voice for a while instead of failing every turn. */
+let cooldownUntil = 0;
+export function ttsCoolingDown() {
+  return Date.now() < cooldownUntil;
+}
+
 async function tts(): Promise<{ kind: "openai"; url: string; key: string | null; model: string; voice: string } | { kind: "gemini"; provider: ProviderConfig; model: string; voice: string } | null> {
   const e = env();
   if (e.TTS_API_URL) return { kind: "openai", url: e.TTS_API_URL, key: e.TTS_API_KEY ?? null, model: e.TTS_MODEL ?? "gpt-4o-mini-tts", voice: e.TTS_VOICE ?? "alloy" };
-  if (e.GEMINI_TTS_MODEL) {
-    const provider = await googleProvider();
-    if (provider) return { kind: "gemini", provider, model: e.GEMINI_TTS_MODEL, voice: e.GEMINI_TTS_VOICE ?? "Kore" };
-  }
-  return null;
+  if (e.GEMINI_TTS_MODEL?.toLowerCase() === "off") return null;
+  const provider = await googleProvider();
+  if (!provider) return null;
+  const model = await geminiTtsModel(provider);
+  if (!model) return null;
+  return { kind: "gemini", provider, model, voice: e.GEMINI_TTS_VOICE ?? "Kore" };
 }
 
 export async function voiceConfig(): Promise<VoiceConfig> {
   const rt = realtime();
   if (rt) return { mode: "realtime", tts: "server", voices: REALTIME_VOICES, defaultVoice: rt.voice };
-  const t = await tts();
+  const t = ttsCoolingDown() ? null : await tts();
   if (!t) return { mode: "turn", tts: "browser", voices: [], defaultVoice: null };
   return { mode: "turn", tts: "server", voices: t.kind === "gemini" ? GEMINI_VOICES : OPENAI_VOICES, defaultVoice: t.voice };
 }
 
-export async function hasServerTts() {
-  return (await tts()) !== null;
+/** Which server voice answers this turn: "openai" (per sentence), "gemini" (once per reply), or null. */
+export async function serverTts(): Promise<"openai" | "gemini" | null> {
+  if (ttsCoolingDown()) return null;
+  return (await tts())?.kind ?? null;
 }
 
 /** One sentence of speech. Returns audio the browser can decode (MP3 or WAV). */
@@ -77,7 +113,11 @@ export async function synthesize(text: string, lang: "ar" | "en", voice: string 
       if ((e as Error).name === "AbortError") throw e;
       throw new ProviderError("provider_unreachable", (e as Error).message);
     }
-    if (!res.ok) throw providerErrorFromStatus(res.status, await readErrorDetail(res));
+    if (!res.ok) {
+      const err = providerErrorFromStatus(res.status, await readErrorDetail(res));
+      if (err.code === "provider_quota_exceeded" || err.code === "provider_rate_limited") cooldownUntil = Date.now() + 60_000;
+      throw err;
+    }
     return { mime: res.headers.get("content-type")?.split(";")[0] || "audio/mpeg", data: Buffer.from(await res.arrayBuffer()) };
   }
   const v = voice && GEMINI_VOICES.includes(voice) ? voice : t.voice;
@@ -93,9 +133,19 @@ export async function synthesize(text: string, lang: "ar" | "en", voice: string 
     const rate = Number(/rate=(\d+)/.exec(part.inlineData.mimeType ?? "")?.[1] ?? 24000);
     return { mime: "audio/wav", data: Buffer.from(pcmToWav(Buffer.from(part.inlineData.data, "base64"), rate)) };
   } catch (e) {
-    if (e instanceof ProviderError || (e as Error).name === "AbortError") throw e;
+    if ((e as Error).name === "AbortError") throw e;
     const status = (e as { status?: number }).status;
-    throw status ? providerErrorFromStatus(status, (e as Error).message) : new ProviderError("provider_unreachable", (e as Error).message);
+    let err: unknown = e;
+    try {
+      mapGeminiError(e); // same quota / rate-limit / key reading as Gemini chat
+    } catch (mapped) {
+      err = mapped;
+    }
+    if (!(err instanceof ProviderError)) throw err;
+    if (err.code === "provider_quota_exceeded") cooldownUntil = Date.now() + 10 * 60_000;
+    else if (err.code === "provider_rate_limited") cooldownUntil = Date.now() + 60_000;
+    if (status === 404) discovery.clear(); // model retired: look again next time
+    throw err;
   }
 }
 

@@ -87,3 +87,10 @@ export function pcmToWav(pcm: Uint8Array, sampleRate = 24000, channels = 1): Uin
   out.set(pcm, 44);
   return out;
 }
+
+/** Gemini speech model to use automatically: a Flash TTS model (newest first), never "Pro" (no free tier). */
+export function pickGeminiTtsModel(ids: string[]): string | null {
+  const ok = ids.filter((id) => /tts/i.test(id) && /flash/i.test(id) && !/pro/i.test(id));
+  ok.sort((a, b) => b.localeCompare(a, "en", { numeric: true }) || a.length - b.length);
+  return ok[0] ?? null;
+}

@@ -14,6 +14,8 @@ import http from "node:http";
 export interface GeminiMock {
   url: string;
   requests: { path: string; body: any; key: string | undefined }[]; // eslint-disable-line @typescript-eslint/no-explicit-any
+  /** Make speech requests fail with the free tier's quota error. */
+  ttsQuota: boolean;
   close(): Promise<void>;
 }
 
@@ -22,6 +24,7 @@ export const TINY_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 
 export function startMockGemini(port = 0, apiKey = "gemini-test-key"): Promise<GeminiMock> {
   const requests: GeminiMock["requests"] = [];
+  const mock = { ttsQuota: false };
   const json = (res: http.ServerResponse, status: number, body: unknown) => {
     res.writeHead(status, { "content-type": "application/json" });
     res.end(JSON.stringify(body));
@@ -38,10 +41,12 @@ export function startMockGemini(port = 0, apiKey = "gemini-test-key"): Promise<G
           details: [{ "@type": "type.googleapis.com/google.rpc.ErrorInfo", reason: "API_KEY_INVALID" }] } });
         return;
       }
-      if (req.method === "GET" && req.url?.startsWith("/v1/models")) {
+      if (req.method === "GET" && /^\/v1(beta)?\/models(\?|$)/.test(req.url ?? "")) {
         json(res, 200, { models: [
           { name: "models/gemini-3.5-flash-lite", displayName: "Gemini E2E Flash", supportedGenerationMethods: ["generateContent", "countTokens"] },
           { name: "models/text-embedding-004", displayName: "Embedding", supportedGenerationMethods: ["embedContent"] },
+          { name: "models/gemini-2.5-flash-preview-tts", displayName: "Gemini Flash TTS", supportedGenerationMethods: ["generateContent", "countTokens"] },
+          { name: "models/gemini-2.5-pro-preview-tts", displayName: "Gemini Pro TTS (paid)", supportedGenerationMethods: ["generateContent", "countTokens"] },
         ] });
         return;
       }
@@ -71,6 +76,24 @@ export function startMockGemini(port = 0, apiKey = "gemini-test-key"): Promise<G
         res.end();
         return;
       }
+      // Speech models: AUDIO modality → 24 kHz 16-bit PCM (a 1.2 s tone), like the real API.
+      const s = req.url?.match(/^\/v1(?:beta)?\/models\/([^:]+):generateContent/);
+      if (req.method === "POST" && s && s[1].includes("tts")) {
+        if (mock.ttsQuota) {
+          json(res, 429, { error: { code: 429, status: "RESOURCE_EXHAUSTED", message: "Quota exceeded for metric: generate_content_free_tier_requests" } });
+          return;
+        }
+        const cfg = body?.generationConfig ?? {};
+        if (!(cfg.responseModalities ?? []).includes("AUDIO") || !cfg.speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName) {
+          json(res, 400, { error: { code: 400, status: "INVALID_ARGUMENT", message: "TTS needs responseModalities AUDIO and a voice" } });
+          return;
+        }
+        const n = 24000 * 1.2;
+        const pcm = Buffer.alloc(n * 2);
+        for (let i = 0; i < n; i++) pcm.writeInt16LE(Math.round(Math.sin((2 * Math.PI * 300 * i) / 24000) * 9000), i * 2);
+        json(res, 200, { candidates: [{ content: { role: "model", parts: [{ inlineData: { mimeType: "audio/L16;codec=pcm;rate=24000", data: pcm.toString("base64") } }] }, finishReason: "STOP" }] });
+        return;
+      }
       // Image models: non-streaming generateContent returning the picture as inline data.
       const g = req.url?.match(/^\/v1(?:beta)?\/models\/([^:]+):generateContent/);
       if (req.method === "POST" && g && g[1].includes("image")) {
@@ -95,7 +118,7 @@ export function startMockGemini(port = 0, apiKey = "gemini-test-key"): Promise<G
   return new Promise((resolve) =>
     server.listen(port, "127.0.0.1", () => {
       const addr = server.address() as { port: number };
-      resolve({ url: `http://127.0.0.1:${addr.port}`, requests, close: () => new Promise((r) => server.close(() => r())) });
+      resolve(Object.assign(mock, { url: `http://127.0.0.1:${addr.port}`, requests, close: () => new Promise<void>((r) => server.close(() => r())) }));
     }),
   );
 }

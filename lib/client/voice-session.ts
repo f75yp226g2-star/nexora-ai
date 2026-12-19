@@ -110,6 +110,8 @@ export type VoiceSessionOptions = {
     state?: (s: VoiceState) => void;
     config?: (c: VoiceConfig) => void;
     error?: (code: string, fatal: boolean) => void;
+    /** Something degraded but the conversation goes on (e.g. AI voice unavailable → device voice). */
+    warning?: (code: string) => void;
     caption?: (role: "user" | "assistant", text: string, final: boolean) => void;
     turnStart?: (s: TurnStart) => void;
     turnEnd?: (t: TurnEnd) => void;
@@ -592,7 +594,7 @@ export class VoiceSession {
         } else if (ev.t === "say") {
           this.say(gen, ev.text);
         } else if (ev.t === "tts_error") {
-          this.o.on.error?.(ev.code, false);
+          this.o.on.warning?.(ev.code);
         } else if (ev.t === "error") {
           errorCode = ev.code;
         } else if (ev.t === "done") {
@@ -655,8 +657,8 @@ export class VoiceSession {
     this.pending++;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = this.o.lang === "ar" ? "ar-SA" : "en-US";
-    const voices = window.speechSynthesis.getVoices();
-    u.voice = voices.find((v) => v.name === this.o.voice) ?? voices.find((v) => v.lang.toLowerCase().startsWith(this.o.lang)) ?? null;
+    u.voice = bestDeviceVoice(window.speechSynthesis.getVoices(), this.o.lang, this.o.voice);
+    u.rate = 1.02;
     let finished = false;
     const end = () => {
       if (finished) return;
@@ -822,6 +824,23 @@ export class VoiceSession {
       }
     }
   }
+}
+
+/**
+ * The most natural device voice for a language: the user's pick, else a neural / enhanced voice
+ * (Google, Microsoft "Natural" or "Online", Apple "Premium"/"Enhanced"/Siri), else any match.
+ */
+export function bestDeviceVoice(voices: Pick<SpeechSynthesisVoice, "name" | "lang" | "localService">[], lang: VoiceLang, picked: string | null) {
+  const chosen = picked ? voices.find((v) => v.name === picked) : undefined;
+  if (chosen) return chosen as SpeechSynthesisVoice;
+  const match = voices.filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(lang));
+  const score = (v: Pick<SpeechSynthesisVoice, "name" | "lang" | "localService">) =>
+    (/natural|neural|premium|enhanced|siri|online/i.test(v.name) ? 4 : 0) +
+    (/google/i.test(v.name) ? 3 : 0) +
+    (lang === "en" && /en-us/i.test(v.lang) ? 1 : 0) +
+    (lang === "ar" && /ar-sa/i.test(v.lang) ? 1 : 0) +
+    (/compact|espeak|novelty|bells|whisper|zarvox|bad news|jester/i.test(v.name) ? -6 : 0);
+  return (match.sort((a, b) => score(b) - score(a))[0] as SpeechSynthesisVoice | undefined) ?? null;
 }
 
 function iceGathered(pc: RTCPeerConnection, maxMs: number): Promise<void> {

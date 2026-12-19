@@ -58,7 +58,7 @@ export function geminiError(status: number, message: string): ProviderError {
   return new ProviderError("provider_bad_request", detail);
 }
 
-function mapError(e: unknown): never {
+export function mapError(e: unknown): never {
   if (e instanceof ProviderError) throw e;
   if (e instanceof ApiError) throw geminiError(e.status, e.message);
   const err = e as Error;
@@ -136,7 +136,7 @@ export const googleProvider: ChatProvider = {
       const pager = await ai.models.list({ config: { pageSize: 100, abortSignal: AbortSignal.timeout(20_000) } });
       for await (const m of pager) {
         const actions = m.supportedActions ?? [];
-        if (m.name && actions.includes("generateContent")) out.push({ id: m.name.replace(/^models\//, ""), name: m.displayName || m.name });
+        if (m.name && actions.includes("generateContent") && !/-tts\b/.test(m.name)) out.push({ id: m.name.replace(/^models\//, ""), name: m.displayName || m.name });
         if (out.length >= 500) break;
       }
     } catch (e) {
