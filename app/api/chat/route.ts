@@ -143,6 +143,7 @@ export const POST = route({ auth: "user" }, async ({ req, session }) => {
     customInstructions: user.customInstructions,
     memories: memories.map((m) => m.content),
     now: new Date(),
+    tone: user.preferences.tone,
   });
 
   const assistantMessageId = persist ? crypto.randomUUID() : null;

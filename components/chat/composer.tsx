@@ -30,6 +30,8 @@ type Props = {
   onStop: () => void;
   onError: (code: string) => void;
   prefill: string | null;
+  /** When false, Enter inserts a new line and Ctrl/Cmd + Enter sends. */
+  enterToSend: boolean;
 };
 
 export function Composer(p: Props) {
@@ -115,7 +117,7 @@ export function Composer(p: Props) {
           {t("chat.dropFiles")}
         </div>
       )}
-      <div className="card p-2 shadow-lg focus-within:border-accent/60">
+      <div className="composer-card px-2 pb-2 pt-1.5">
         {(p.attachments.length > 0 || p.uploading.length > 0) && (
           <ul className="flex flex-wrap gap-2 p-1" aria-live="polite">
             {p.attachments.map((f) => (
@@ -145,14 +147,18 @@ export function Composer(p: Props) {
           onPaste={onPaste}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              submit();
+              const modifier = e.ctrlKey || e.metaKey;
+              if (p.enterToSend || modifier) {
+                e.preventDefault();
+                submit();
+              }
             }
             if (e.key === "Escape" && p.busy) p.onStop();
           }}
           placeholder={listening ? t("chat.listening") : p.imageMode ? t("chat.imagePlaceholder") : t("chat.placeholder")}
           aria-label={p.imageMode ? t("chat.imagePlaceholder") : t("chat.placeholder")}
-          className="block max-h-60 w-full resize-none bg-transparent px-2 py-2 leading-relaxed outline-none placeholder:text-subtle"
+          enterKeyHint={p.enterToSend ? "send" : "enter"}
+          className="bidi-plain block max-h-60 w-full resize-none bg-transparent px-3 py-2.5 text-[1rem] leading-relaxed outline-none placeholder:text-subtle"
         />
         <div className="flex items-center justify-between gap-2 pt-1">
           <div className="flex flex-wrap items-center gap-0.5">
@@ -175,18 +181,18 @@ export function Composer(p: Props) {
               </>
             )}
             {p.canReason && !p.imageMode && (
-              <button type="button" className="icon-btn !w-auto gap-1.5 px-2 text-xs" aria-pressed={p.reasoning} onClick={() => p.onReasoning(!p.reasoning)} title={t("chat.reasoning")}>
-                <Icon.Brain size={16} /> <span className="hidden sm:inline">{t("chat.reasoning")}</span>
+              <button type="button" className={`icon-btn ${p.reasoning ? "!w-auto gap-1.5 rounded-full px-2.5 text-xs" : ""}`} aria-pressed={p.reasoning} onClick={() => p.onReasoning(!p.reasoning)} aria-label={t("chat.reasoning")} title={t("chat.reasoning")}>
+                <Icon.Brain size={17} /> {p.reasoning && <span className="hidden sm:inline">{t("chat.reasoning")}</span>}
               </button>
             )}
             {p.canSearch && !p.imageMode && (
-              <button type="button" className="icon-btn !w-auto gap-1.5 px-2 text-xs" aria-pressed={p.webSearch} onClick={() => p.onWebSearch(!p.webSearch)} title={t("chat.webSearch")}>
-                <Icon.Globe size={16} /> <span className="hidden sm:inline">{t("chat.webSearch")}</span>
+              <button type="button" className={`icon-btn ${p.webSearch ? "!w-auto gap-1.5 rounded-full px-2.5 text-xs" : ""}`} aria-pressed={p.webSearch} onClick={() => p.onWebSearch(!p.webSearch)} aria-label={t("chat.webSearch")} title={t("chat.webSearch")}>
+                <Icon.Globe size={17} /> {p.webSearch && <span className="hidden sm:inline">{t("chat.webSearch")}</span>}
               </button>
             )}
             {p.canImage && (
-              <button type="button" className="icon-btn !w-auto gap-1.5 px-2 text-xs" aria-pressed={p.imageMode} onClick={() => p.onImageMode(!p.imageMode)} title={t("chat.createImage")}>
-                <Icon.Image size={16} /> <span className="hidden sm:inline">{t("chat.createImage")}</span>
+              <button type="button" className={`icon-btn ${p.imageMode ? "!w-auto gap-1.5 rounded-full px-2.5 text-xs" : ""}`} aria-pressed={p.imageMode} onClick={() => p.onImageMode(!p.imageMode)} aria-label={t("chat.createImage")} title={t("chat.createImage")}>
+                <Icon.Image size={17} /> {p.imageMode && <span className="hidden sm:inline">{t("chat.createImage")}</span>}
               </button>
             )}
           </div>
@@ -197,19 +203,19 @@ export function Composer(p: Props) {
               </button>
             )}
             {p.busy ? (
-              <button type="button" className="icon-btn !bg-fg !text-bg" onClick={p.onStop} aria-label={t("chat.stop")} title={t("chat.stop")}>
-                <Icon.Stop />
+              <button type="button" className="stop-ring icon-btn !h-9 !w-9 !rounded-full !bg-fg !text-bg" onClick={p.onStop} aria-label={t("chat.stop")} title={t("chat.stop")}>
+                <Icon.Stop size={14} />
               </button>
             ) : (
               <button
                 type="button"
-                className="icon-btn brand-gradient !text-white disabled:opacity-40"
+                className="icon-btn brand-gradient !h-9 !w-9 !rounded-full !text-white shadow-sm transition disabled:cursor-not-allowed disabled:!bg-none disabled:!bg-hover disabled:!text-subtle disabled:shadow-none"
                 onClick={submit}
                 disabled={p.disabled || p.uploading.length > 0 || (!text.trim() && !p.attachments.length)}
                 aria-label={t("chat.send")}
                 title={t("chat.send")}
               >
-                <Icon.Send className="rtl:-scale-x-100" />
+                <Icon.ArrowUp size={18} />
               </button>
             )}
           </div>

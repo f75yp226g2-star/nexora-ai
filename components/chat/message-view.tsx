@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useI18n } from "../i18n-provider";
-import { Icon, Logo } from "../icons";
+import { Icon } from "../icons";
+import { AssistantAvatar } from "../brand-mark";
 import { Markdown } from "./markdown";
 import { Menu } from "../ui";
 import type { ChatMsg, FileMeta } from "@/lib/types";
@@ -58,7 +59,7 @@ export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speak
           <div className="flex max-w-[85%] flex-wrap justify-end gap-2">{msg.attachments.map((f) => <Attachment key={f.id} f={f} />)}</div>
         )}
         {msg.content && (
-          <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-se-md bg-soft px-4 py-2.5 leading-relaxed" dir="auto">
+          <div className="bidi-plain max-w-[85%] whitespace-pre-wrap break-words rounded-3xl rounded-se-lg bg-soft px-4 py-2.5 leading-relaxed sm:max-w-[75%]" dir="auto">
             {msg.content}
           </div>
         )}
@@ -75,10 +76,10 @@ export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speak
   const exportUrl = (format: string) => `/api/conversations/${conversationId}/export?format=${format}&messageId=${msg.id}`;
 
   return (
-    <div className="flex gap-3">
-      <div className="mt-0.5 shrink-0"><Logo size={28} /></div>
-      <div className="min-w-0 flex-1 space-y-2">
-        {msg.modelLabel && <div className="text-xs text-subtle">{msg.modelLabel}</div>}
+    <div className="group/msg flex gap-3 sm:gap-4">
+      <div className="mt-0.5 shrink-0"><AssistantAvatar size={30} active={streaming} /></div>
+      <div className="min-w-0 flex-1 space-y-2 pt-1">
+        {msg.modelLabel && <div className="text-xs font-medium text-subtle">{msg.modelLabel}</div>}
         {msg.reasoning && (
           <details className="rounded-xl border border-line bg-soft/60 px-3 py-2 text-sm" open={streaming && !msg.content}>
             <summary className="cursor-pointer select-none text-muted">
@@ -94,7 +95,10 @@ export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speak
           </div>
         ))}
         {streaming && !msg.content && !msg.reasoning && (
-          <div className="flex items-center gap-2 text-sm text-muted"><span className="typing-cursor" aria-label={t("chat.thinking")} /></div>
+          <div className="flex items-center gap-2 text-sm text-muted" role="status">
+            <span className="thinking-dots" aria-hidden><span /><span /><span /></span>
+            <span className="sr-only">{t("chat.thinking")}</span>
+          </div>
         )}
         {msg.content && (
           <div className={streaming ? "typing-cursor" : ""}>
@@ -131,17 +135,21 @@ export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speak
           </div>
         )}
         {!streaming && msg.content && (
-          <div className="flex items-center gap-0.5 text-muted" role="toolbar" aria-label={t("chat.messageActions")}>
-            <button className="icon-btn" onClick={copy} aria-label={t("common.copy")} title={t("common.copy")}>
+          <div
+            className={`-ms-2 flex items-center gap-0.5 text-muted transition-opacity ${isLast ? "" : "md:opacity-0 md:group-hover/msg:opacity-100 md:focus-within:opacity-100"}`}
+            role="toolbar"
+            aria-label={t("chat.messageActions")}
+          >
+            <button className="icon-btn !h-8 !w-8" onClick={copy} aria-label={t("common.copy")} title={t("common.copy")}>
               {copied ? <Icon.Check size={16} /> : <Icon.Copy size={16} />}
             </button>
             {canSpeak && (
-              <button className="icon-btn" onClick={onSpeak} aria-pressed={speaking} aria-label={speaking ? t("chat.stopReading") : t("chat.readAloud")} title={speaking ? t("chat.stopReading") : t("chat.readAloud")}>
+              <button className="icon-btn !h-8 !w-8" onClick={onSpeak} aria-pressed={speaking} aria-label={speaking ? t("chat.stopReading") : t("chat.readAloud")} title={speaking ? t("chat.stopReading") : t("chat.readAloud")}>
                 <Icon.Speaker size={16} />
               </button>
             )}
             {isLast && !busy && (
-              <button className="icon-btn" onClick={onRegenerate} aria-label={t("chat.regenerate")} title={t("chat.regenerate")}>
+              <button className="icon-btn !h-8 !w-8" onClick={onRegenerate} aria-label={t("chat.regenerate")} title={t("chat.regenerate")}>
                 <Icon.Refresh size={16} />
               </button>
             )}
@@ -156,7 +164,7 @@ export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speak
                     { label: t("chat.exportDocx"), onSelect: () => (window.location.href = exportUrl("docx")) },
                   ]}
                 />
-                <button className="icon-btn" onClick={onReport} aria-label={t("chat.report")} title={t("chat.report")}>
+                <button className="icon-btn !h-8 !w-8" onClick={onReport} aria-label={t("chat.report")} title={t("chat.report")}>
                   <Icon.Flag size={16} />
                 </button>
               </>

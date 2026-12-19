@@ -25,6 +25,8 @@ type Props = {
   onDelete: (c: ConversationSummary) => void;
   onSignOut: () => void;
   onClose: () => void;
+  onCollapse: () => void;
+  onOpenSettings: () => void;
 };
 
 function bucket(d: Date, now: Date): DictKey {
@@ -54,16 +56,17 @@ export function Sidebar(p: Props) {
   }, [p.conversations]);
 
   return (
-    <aside className="flex h-full w-72 flex-col border-e border-line bg-elev" aria-label={t("nav.chats")}>
+    <aside className="flex h-full w-72 flex-col border-e border-line bg-soft/60 backdrop-blur max-md:bg-elev" aria-label={t("nav.chats")}>
       <div className="flex items-center justify-between gap-2 p-3">
         <Link href="/chat" className="flex items-center gap-2 font-semibold" onClick={(e) => { e.preventDefault(); p.onNew(); }}>
           <Logo size={26} /> <span>{t("app.name")}</span>
         </Link>
         <button className="icon-btn md:hidden" onClick={p.onClose} aria-label={t("common.close")}><Icon.X /></button>
+        <button className="icon-btn max-md:hidden" onClick={p.onCollapse} aria-label={t("nav.toggleSidebar")} title={t("nav.toggleSidebar")}><Icon.SidebarToggle /></button>
       </div>
       <div className="space-y-2 px-3">
-        <button className="btn btn-primary w-full justify-start" onClick={p.onNew}>
-          <Icon.Plus /> {t("nav.newChat")}
+        <button className="btn w-full justify-start !rounded-full !border-line !bg-elev hover:!bg-hover" onClick={p.onNew}>
+          <Icon.NewChat /> {t("nav.newChat")}
         </button>
         <div className="relative">
           <span className="pointer-events-none absolute inset-y-0 start-2.5 flex items-center text-subtle"><Icon.Search size={16} /></span>
@@ -133,7 +136,8 @@ export function Sidebar(p: Props) {
             up
             trigger={<Icon.Settings />}
             items={[
-              { label: t("nav.settings"), icon: <Icon.Settings size={15} />, onSelect: () => (window.location.href = "/settings") },
+              { label: t("nav.settings"), icon: <Icon.Settings size={15} />, onSelect: p.onOpenSettings },
+              { label: t("settings.allSettings"), icon: <Icon.Shield size={15} />, onSelect: () => (window.location.href = "/settings") },
               ...(p.user.role !== "user" ? [{ label: t("nav.admin"), icon: <Icon.Shield size={15} />, onSelect: () => (window.location.href = p.user.role === "admin" ? "/admin" : "/admin/reports") }] : []),
               { label: t("nav.privacy"), onSelect: () => window.open("/privacy", "_blank") },
               { label: t("nav.terms"), onSelect: () => window.open("/terms", "_blank") },

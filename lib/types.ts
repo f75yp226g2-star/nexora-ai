@@ -1,4 +1,6 @@
 // Types shared by server and client (no secrets).
+import type { UserPreferences } from "./preferences";
+
 export type PublicUser = {
   id: string;
   email: string;
@@ -12,6 +14,7 @@ export type PublicUser = {
   saveHistory: boolean;
   customInstructions: string;
   defaultModelId: string | null;
+  preferences: UserPreferences;
 };
 
 export type PublicModel = {
@@ -42,6 +45,8 @@ export type Bootstrap = {
   search: { external: boolean; mode: string };
   models: PublicModel[];
   usage: { usedToday: number; dailyLimit: number };
+  /** Assistant avatar image URL (admin upload or public/assets file); null → built-in SVG emblem. */
+  brand: { assistantIcon: string | null };
 };
 
 export type FileMeta = {

@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n-provider";
 import { Icon, Logo } from "@/components/icons";
-import { Alert, Dialog, Field, LanguageSelect, Spinner, Toggle } from "@/components/ui";
+import { Alert, Dialog, Field, Spinner, Toggle } from "@/components/ui";
+import { PreferencesProvider } from "@/components/preferences-provider";
+import { AccountPanel, AppearancePanel, ChatPanel } from "@/components/settings/panels";
 import { api } from "@/lib/client/api";
 import { isStrongPassword } from "@/lib/validation";
 import type { Bootstrap } from "@/lib/types";
 
-type Tab = "general" | "appearance" | "memory" | "security" | "data";
+type Tab = "general" | "appearance" | "chat" | "memory" | "security" | "data";
 
 export function SettingsClient({ boot }: { boot: Bootstrap }) {
   const { t } = useI18n();
@@ -17,11 +19,13 @@ export function SettingsClient({ boot }: { boot: Bootstrap }) {
   const tabs: { id: Tab; label: string }[] = [
     { id: "general", label: t("settings.general") },
     { id: "appearance", label: t("settings.appearance") },
+    { id: "chat", label: t("settings.chat") },
     { id: "memory", label: t("settings.memory") },
     { id: "security", label: t("settings.security") },
     { id: "data", label: t("settings.data") },
   ];
   return (
+    <PreferencesProvider initial={boot.user.preferences}>
     <div className="min-h-full">
       <header className="flex items-center gap-3 border-b border-line px-4 py-3">
         <Link href="/chat" className="icon-btn" aria-label={t("common.back")}><Icon.Chevron className="rotate-90 rtl:-rotate-90" /></Link>
@@ -47,13 +51,15 @@ export function SettingsClient({ boot }: { boot: Bootstrap }) {
         </nav>
         <main id="main" className="min-w-0 flex-1 space-y-6" role="tabpanel">
           {tab === "general" && <General boot={boot} />}
-          {tab === "appearance" && <Appearance boot={boot} />}
+          {tab === "appearance" && <Section title={t("settings.appearance")}><AppearancePanel boot={boot} /></Section>}
+          {tab === "chat" && <Section title={t("settings.chat")}><ChatPanel boot={boot} /></Section>}
           {tab === "memory" && <MemoryTab boot={boot} />}
           {tab === "security" && <Security boot={boot} />}
           {tab === "data" && <DataTab boot={boot} />}
         </main>
       </div>
     </div>
+    </PreferencesProvider>
   );
 }
 
@@ -88,29 +94,22 @@ function useSaver() {
 function General({ boot }: { boot: Bootstrap }) {
   const { t } = useI18n();
   const { status, save } = useSaver();
-  const [name, setName] = useState(boot.user.displayName);
   const [model, setModel] = useState(boot.user.defaultModelId ?? "");
-  const [instructions, setInstructions] = useState(boot.user.customInstructions);
   const chatModels = boot.models.filter((m) => m.kind === "chat");
   const limit = boot.usage.dailyLimit;
   return (
     <>
-      <Section title={t("settings.general")}>
+      <Section title={t("settings.accountLanguage")}>
+        <AccountPanel boot={boot} />
+      </Section>
+      <Section title={t("settings.defaultModel")}>
         {status && <Alert kind={status.kind}>{status.text}</Alert>}
-        <Field label={t("auth.email")}><input className="input opacity-70" value={boot.user.email} readOnly dir="ltr" /></Field>
-        <Field label={t("auth.displayName")}><input className="input" dir="auto" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label={t("common.language")}><LanguageSelect signedIn /></Field>
-        <Field label={t("settings.defaultModel")}>
-          <select className="input" value={model} onChange={(e) => setModel(e.target.value)}>
+        <div className="flex gap-2">
+          <select className="input" aria-label={t("settings.defaultModel")} value={model} onChange={(e) => setModel(e.target.value)}>
             <option value="">{t("common.none")}</option>
             {chatModels.map((m) => <option key={m.id} value={m.id}>{m.name} · {m.provider}</option>)}
           </select>
-        </Field>
-        <Field label={t("settings.customInstructions")} hint={t("settings.customInstructionsHelp")}>
-          <textarea className="input min-h-28" dir="auto" maxLength={4000} value={instructions} onChange={(e) => setInstructions(e.target.value)} />
-        </Field>
-        <div className="flex justify-end">
-          <button className="btn btn-primary" onClick={() => save({ displayName: name, defaultModelId: model || null, customInstructions: instructions }, t("common.saved"))}>{t("common.save")}</button>
+          <button className="btn btn-primary shrink-0" onClick={() => save({ defaultModelId: model || null }, t("common.saved"))}>{t("common.save")}</button>
         </div>
       </Section>
       <Section title={t("settings.usage")}>
@@ -124,37 +123,6 @@ function General({ boot }: { boot: Bootstrap }) {
         )}
       </Section>
     </>
-  );
-}
-
-function Appearance({ boot }: { boot: Bootstrap }) {
-  const { t } = useI18n();
-  const { status, save } = useSaver();
-  const [theme, setTheme] = useState(boot.user.theme);
-  const choose = async (v: typeof theme) => {
-    setTheme(v);
-    document.documentElement.dataset.theme = v;
-    document.cookie = `nexora_theme=${v}; path=/; max-age=${365 * 86400}; samesite=lax`;
-    await save({ theme: v }, t("common.saved"));
-  };
-  return (
-    <Section title={t("settings.appearance")}>
-      {status && <Alert kind={status.kind}>{status.text}</Alert>}
-      <div role="radiogroup" aria-label={t("common.theme")} className="grid grid-cols-3 gap-3">
-        {(["system", "dark", "light"] as const).map((v) => (
-          <button
-            key={v}
-            role="radio"
-            aria-checked={theme === v}
-            onClick={() => choose(v)}
-            className={`card flex flex-col items-center gap-2 p-4 text-sm ${theme === v ? "!border-accent ring-2 ring-accent/30" : "hover:bg-hover"}`}
-          >
-            {v === "dark" ? <Icon.Moon /> : v === "light" ? <Icon.Sun /> : <Icon.Settings />}
-            {t(v === "system" ? "settings.themeSystem" : v === "dark" ? "settings.themeDark" : "settings.themeLight")}
-          </button>
-        ))}
-      </div>
-    </Section>
   );
 }
 

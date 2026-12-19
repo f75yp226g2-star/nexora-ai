@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n-provider";
 import { Alert, Field, Toggle } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import type { DictKey } from "@/lib/i18n";
 import { Loadable, PageTitle, useAdminData } from "./shell";
+import { BrandContext, AssistantAvatar } from "@/components/brand-mark";
 
 type Settings = {
   features: Record<"registration_open" | "web_search" | "image_generation" | "file_upload" | "voice" | "memory", boolean>;
@@ -62,6 +63,7 @@ export function AdminSettings() {
   return (
     <>
       <PageTitle>{t("admin.settings")}</PageTitle>
+      <BrandIconSection />
       <Loadable loading={loading} error={error} hasData={!!s}>
         {s && (
           <form onSubmit={save} className="space-y-6">
@@ -145,5 +147,76 @@ export function AdminSettings() {
         )}
       </Loadable>
     </>
+  );
+}
+
+/** Assistant icon shown next to replies: upload (SVG/PNG/WebP/JPEG, ≤256 KB) or reset to the built-in emblem. */
+function BrandIconSection() {
+  const { t, te } = useI18n();
+  const [icon, setIcon] = useState<string | null | undefined>(undefined);
+  const [msg, setMsg] = useState<{ kind: "error" | "success"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    api<{ assistantIcon: string | null }>("/api/admin/brand").then((r) => setIcon(r.assistantIcon)).catch((e) => setMsg({ kind: "error", text: te(e) }));
+  }, [te]);
+
+  const upload = async (file: File) => {
+    setMsg(null);
+    const mime = file.type === "image/jpg" ? "image/jpeg" : file.type;
+    if (!["image/svg+xml", "image/png", "image/webp", "image/jpeg"].includes(mime) || file.size > 256 * 1024) {
+      setMsg({ kind: "error", text: t("errors.brand_icon_invalid") });
+      return;
+    }
+    setBusy(true);
+    try {
+      const data = await new Promise<string>((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result).split(",")[1] ?? "");
+        r.onerror = () => reject(r.error);
+        r.readAsDataURL(file);
+      });
+      const res = await api<{ assistantIcon: string | null }>("/api/admin/brand", { method: "PUT", json: { mime, data } });
+      setIcon(res.assistantIcon);
+      setMsg({ kind: "success", text: t("common.saved") });
+    } catch (e) {
+      setMsg({ kind: "error", text: te(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const reset = async () => {
+    setBusy(true);
+    try {
+      const res = await api<{ assistantIcon: string | null }>("/api/admin/brand", { method: "DELETE" });
+      setIcon(res.assistantIcon);
+      setMsg({ kind: "success", text: t("common.saved") });
+    } catch (e) {
+      setMsg({ kind: "error", text: te(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="card mb-6 space-y-3 p-5">
+      <h3 className="font-semibold">{t("admin.brand.title")}</h3>
+      <p className="text-sm text-muted">{t("admin.brand.help")}</p>
+      {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex items-center gap-3 rounded-xl border border-line bg-soft px-3 py-2" aria-label={t("admin.brand.current")}>
+          {icon !== undefined && (
+            <BrandContext.Provider value={{ assistantIcon: icon }}>
+              <AssistantAvatar key={icon ?? "default"} size={40} />
+            </BrandContext.Provider>
+          )}
+          <span className="text-sm text-muted">{icon ? t("admin.brand.custom") : t("admin.brand.default")}</span>
+        </div>
+        <input ref={input} type="file" hidden accept=".svg,.png,.webp,.jpg,.jpeg,image/svg+xml,image/png,image/webp,image/jpeg"
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f); }} />
+        <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>{t("admin.brand.upload")}</button>
+        {icon?.startsWith("/api/brand/icon") && <button type="button" className="btn btn-ghost" disabled={busy} onClick={reset}>{t("admin.brand.reset")}</button>}
+      </div>
+    </section>
   );
 }

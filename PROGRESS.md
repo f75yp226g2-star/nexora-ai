@@ -59,10 +59,43 @@ The full requirement-to-implementation table is in SECURITY.md.
 - Chat with history, search, pin, rename, archive and delete; attachments with drag and drop;
   Markdown and code rendering; copy; Markdown, Word, JSON and print/PDF export.
 - Voice input and read-aloud where the browser supports them.
-- Settings: general, appearance, memory, security (password, MFA, sessions), data.
+- Settings: general, appearance, chat, memory, security (password, MFA, sessions), data.
 - Dark, light and system themes; responsive down to 360 px; keyboard accessible with a skip link.
 - **14 fully translated locales**: en, ar, he, fa (RTL), fr, es, de, zh, ja, ko, tr, ru, pt, hi.
-  Each has 445 keys. The server returns error codes, and the client translates them.
+  Each has 479 keys. The server returns error codes, and the client translates them.
+- **Modern chat UI** (2026-12-19):
+  - The assistant avatar is now an SVG sparkle emblem in theme colours, animated while a reply is
+    being written. The "N" box is gone everywhere, including the favicon and the PWA icons.
+  - Admins can upload their own assistant icon (Admin → Platform settings → Assistant icon), or
+    drop a file at `public/assets/assistant-avatar.svg` (or `.png`, `.webp`, `.jpg`). If neither
+    exists, the built-in emblem is used. If a custom icon fails to load, the emblem is shown, never
+    a letter box.
+  - Centered reading column (max 48rem), comfortable mobile padding, and safe-area spacing at the
+    bottom on phones.
+  - Top bar: sidebar toggle (collapses the sidebar on desktop and opens a drawer on mobile), a
+    new-chat button, a model-switcher pill, and the temporary-chat and export actions.
+  - Composer: a rounded card with an auto-growing text box and compact tool icons (a tool shows
+    its label while switched on). Send is a round button; while a reply streams it becomes a Stop
+    button with a spinning ring.
+  - Copy, read aloud, regenerate, download and report are all kept. On desktop they appear on
+    hover, except under the latest reply, where they always show.
+  - Right-to-left text: every paragraph, list item and message bubble takes its direction from
+    its own text (`unicode-bidi: plaintext`). Mixed Arabic/Hebrew/English lines keep punctuation
+    and quotes on the right side, and code and maths stay left-to-right. The English tagline and
+    "Ctrl/⌘ + Enter" are isolated inside RTL text.
+  - A **Settings window**, opened from the account menu, has three tabs:
+    - Appearance: theme, font size, message density;
+    - Chat: stream responses, enter-to-send, response tone, custom instructions;
+    - Account & language: display name, language.
+    "All settings" links to the full /settings page, which uses the same panels.
+  - Preferences are stored per user (`users.preferences`, migration 003), validated with a
+    strict schema, and applied on the server before the page loads, so there is no flash.
+    - The response tone is added to the system prompt.
+    - With streaming off, the reply appears once complete.
+    - With enter-to-send off, Enter adds a new line and Ctrl/⌘ + Enter sends.
+  - The system prompt states that NEXORA AI is produced by **Yazan Mohammad Abu Raad
+    (يزن محمد أبو رعد)**. The assistant gives that credit when asked who made it, in Arabic script
+    when it replies in Arabic.
 
 ### Admin dashboard
 - Overview with stats and system health.
@@ -80,13 +113,13 @@ README.md, SETUP.md, ARCHITECTURE.md, SECURITY.md, `.env.example`, this file and
 | Check | Command | Result |
 |---|---|---|
 | Typecheck | `npm run typecheck` | pass |
-| Unit + integration | `npm test` | **102/102 pass** (7 files) |
+| Unit + integration | `npm test` | **116/116 pass** (8 files) |
 | — i18n | `tests/unit/i18n.test.ts` | all 14 locales: every key present and non-empty, placeholders match, no English stubs |
 | — DB / RLS | `tests/integration/db.test.ts` | 11/11: isolation, no RLS bypass, privilege-escalation guard, append-only audit, rate limiter |
 | — providers | `tests/unit/providers.test.ts` | wire format for Anthropic, OpenAI/compatible and Gemini, tested against local HTTP servers. Gemini goes through the official SDK: v1 streaming URL, key header, system instruction, Arabic and Hebrew history order and roles, safety refusal, and free-tier daily quota, per-minute limit and bad-key errors |
 | Production build | `npx next build` | pass |
-| End to end | `npm run test:e2e` against `npm start` | **13/13 pass** |
-| Mobile layout | Playwright, 360 px, all 14 locales × `/`, `/login`, `/register`, `/privacy` | no horizontal overflow, correct `lang`/`dir`, no console errors |
+| End to end | `npm run test:e2e` against `npm start` | **15/15 pass** |
+| Mobile layout | Playwright, 360 px, all 14 locales × `/`, `/login`, `/register`, `/privacy`; Pixel 7, all 14 locales × `/chat`, `/settings` | no horizontal overflow, correct `lang`/`dir`, no console errors |
 
 The e2e suite drives a real browser through:
 - the admin connecting a test OpenAI-compatible server;
@@ -96,6 +129,19 @@ The e2e suite drives a real browser through:
   - after a reload, the history is still there;
   - a free-tier quota error shows the usage-limit message, with no retry and no switch to
     another model or provider;
+  - the system prompt sent to Gemini names NEXORA AI and its creator, and replies show the SVG
+    emblem;
+- the Settings window:
+  - font size and density apply and persist after a reload;
+  - the response tone reaches the model;
+  - with enter-to-send off, Enter adds a new line and Ctrl+Enter sends;
+  - the streaming toggle is saved;
+  - unknown preference keys are rejected;
+- the assistant icon upload:
+  - an SVG with a script is rejected;
+  - a regular user cannot upload;
+  - an uploaded icon is shown, and is served with a sandboxing CSP;
+  - reset restores the emblem;
 - registration and the verification gate;
 - streamed chat, persistence, rename, search and export;
 - a CSV upload being fenced, while an `.exe` is rejected;

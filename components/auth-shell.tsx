@@ -16,7 +16,7 @@ export function AuthShell({ title, children, footer }: { title: string; children
       <main id="main" className="flex flex-1 items-center justify-center p-4">
         <div className="card w-full max-w-sm p-6 shadow-xl">
           <h1 className="mb-1 text-2xl font-semibold">{title}</h1>
-          <p className="mb-6 text-sm text-muted">{t("app.tagline")}</p>
+          <p className="mb-6 text-sm text-muted"><bdi>{t("app.tagline")}</bdi></p>
           {children}
           {footer && <div className="mt-6 text-center text-sm text-muted">{footer}</div>}
         </div>

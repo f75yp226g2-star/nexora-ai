@@ -4,15 +4,17 @@ import { getSettings } from "./settings";
 import { availableModels } from "./ai/registry";
 import { configuredSearchBackends } from "./ai/search";
 import { dailyLimit, tokensUsedToday } from "./usage";
+import { assistantIconUrl } from "./brand";
 import type { Bootstrap } from "@/lib/types";
 
 export async function bootstrapFor(session: Session): Promise<Bootstrap> {
   const settings = await getSettings();
   const user = session.user;
-  const [models, used, limit] = await Promise.all([
+  const [models, used, limit, assistantIcon] = await Promise.all([
     availableModels(),
     tokensUsedToday(user.id),
     dailyLimit(user.id, user.role, settings),
+    assistantIconUrl(),
   ]);
   return {
     user,
@@ -21,5 +23,6 @@ export async function bootstrapFor(session: Session): Promise<Bootstrap> {
     search: { external: configuredSearchBackends().length > 0, mode: settings.search.provider },
     models,
     usage: { usedToday: used, dailyLimit: limit },
+    brand: { assistantIcon },
   };
 }

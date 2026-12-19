@@ -167,10 +167,66 @@ async function main() {
     assert.match(JSON.stringify(gReq.body.contents[0]), /اسمي سارة/);
     assert.match(JSON.stringify(gReq.body.contents[1]), /Gemini: مرحبا/);
     assert.ok(gReq.body.systemInstruction, "system prompt sent as systemInstruction");
+    const sysText = JSON.stringify(gReq.body.systemInstruction);
+    assert.match(sysText, /NEXORA AI/);
+    assert.match(sysText, /Yazan Mohammad Abu Raad/);
+    assert.match(sysText, /يزن محمد أبو رعد/);
+    assert.ok(await page.locator(".assistant-emblem").first().isVisible(), "assistant replies show the SVG emblem, not a letter box");
     const gConv = page.url().split("/").pop()!;
     await page.reload();
     await page.getByText("Gemini: שלום, מה השם שלי? (turns: 3)").waitFor();
     ok("Gemini (official SDK) streams replies in Arabic and Hebrew, with full conversation history, and history persists");
+
+    // --- Settings window: appearance, chat behaviour (tone, enter-to-send, streaming) ---
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
+    const dlg = page.getByRole("dialog");
+    await dlg.getByRole("radio", { name: "Large" }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.font === "lg");
+    await dlg.getByRole("radio", { name: "Compact" }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.density === "compact");
+    await dlg.getByRole("tab", { name: "Chat" }).click();
+    await dlg.getByLabel("Response tone").selectOption("concise");
+    await dlg.getByRole("switch", { name: "Enter to send" }).click();
+    await dlg.getByRole("switch", { name: "Stream responses" }).click();
+    await dlg.getByText("Saved").first().waitFor();
+    await page.keyboard.press("Escape");
+    await page.reload();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.font), "lg", "font size persists across reloads");
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.density), "compact");
+    await box.fill("Line one");
+    await box.press("Enter");
+    assert.equal(await box.inputValue(), "Line one\n", "with enter-to-send off, Enter adds a new line");
+    await box.type("line two");
+    await box.press("Control+Enter");
+    await page.getByText(/Gemini: line two \(turns: 5\)/).waitFor({ timeout: 15_000 });
+    const toneReq = gmock.requests.filter((r) => r.path.includes("streamGenerateContent")).at(-1)!;
+    assert.match(JSON.stringify(toneReq.body.systemInstruction), /Response style chosen by the user: concise/);
+    const me = await call(userCtx.request, "GET", "/api/me");
+    assert.deepEqual(me.user.preferences, { fontSize: "lg", density: "compact", streamResponses: false, enterToSend: false, tone: "concise" });
+    await call(userCtx.request, "PATCH", "/api/account", { preferences: { fontSize: "md", density: "comfortable", streamResponses: true, enterToSend: true, tone: "default" } });
+    const badPref = await userCtx.request.patch(`${BASE}/api/account`, { data: { preferences: { role: "admin" } }, headers: { "x-csrf-token": await csrf(userCtx.request), origin: BASE } });
+    assert.equal(badPref.status(), 400, "unknown preference keys are rejected");
+    await page.reload();
+    ok("settings window: font size, density, tone, enter-to-send and streaming apply, persist, and reach the model");
+
+    // --- Assistant icon upload (admin) is validated and served safely ---
+    const evil = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>').toString("base64");
+    const rejected = await admin.request.put(`${BASE}/api/admin/brand`, { data: { mime: "image/svg+xml", data: evil }, headers: { "x-csrf-token": await csrf(admin.request), origin: BASE } });
+    assert.equal(rejected.status(), 415);
+    const forbiddenForUser = await userCtx.request.put(`${BASE}/api/admin/brand`, { data: { mime: "image/svg+xml", data: evil }, headers: { "x-csrf-token": await csrf(userCtx.request), origin: BASE } });
+    assert.equal(forbiddenForUser.status(), 403);
+    const good = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#6d4cff"/></svg>').toString("base64");
+    const up = await call(admin.request, "PUT", "/api/admin/brand", { mime: "image/svg+xml", data: good });
+    assert.match(up.assistantIcon, /^\/api\/brand\/icon\?v=/);
+    const served = await userCtx.request.get(`${BASE}${up.assistantIcon}`);
+    assert.equal(served.headers()["content-type"], "image/svg+xml");
+    assert.match(served.headers()["content-security-policy"] ?? "", /sandbox/);
+    await page.reload();
+    await page.locator(`img[src="${up.assistantIcon}"]`).first().waitFor();
+    const reset = await call(admin.request, "DELETE", "/api/admin/brand");
+    assert.equal(reset.assistantIcon, null);
+    ok("admin assistant icon: unsafe SVG rejected, users can't change it, uploaded icon is shown and served sandboxed, reset restores the emblem");
 
     const gBefore = gmock.requests.length;
     await box.fill("QUOTA-TEST please");

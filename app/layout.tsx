@@ -33,9 +33,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale: Locale = session && isLocale(session.user.locale) ? session.user.locale : isLocale(cookieLocale) ? cookieLocale : DEFAULT_LOCALE;
   const cookieTheme = jar.get("nexora_theme")?.value;
   const theme = session?.user.theme ?? (cookieTheme === "dark" || cookieTheme === "light" ? cookieTheme : "system");
+  const prefs = session?.user.preferences;
 
   return (
-    <html lang={locale} dir={dirOf(locale)} data-theme={theme} suppressHydrationWarning>
+    <html lang={locale} dir={dirOf(locale)} data-theme={theme} data-font={prefs?.fontSize ?? "md"} data-density={prefs?.density ?? "comfortable"} suppressHydrationWarning>
       <body>
         <I18nProvider locale={locale} dict={getDictionary(locale)}>
           <ErrorReporter />

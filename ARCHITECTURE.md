@@ -108,11 +108,36 @@ shown inline (for previews), everything else is `Content-Disposition: attachment
 - `components/chat/*`: sidebar (history, search, pin/rename/archive/delete), message view
   (Markdown via react-markdown + GFM + KaTeX + highlight.js, **no raw HTML**), composer
   (attachments, voice input via Web Speech API, reasoning/web search/image toggles), exports.
+- UI shell (Gemini/ChatGPT-style):
+  - a top bar with a sidebar toggle (it collapses the sidebar on desktop; the choice is saved in
+    localStorage), a new-chat button and a model-switcher pill (a native `<select>`, for
+    accessibility);
+  - a centered column at most 48rem wide;
+  - a composer card with compact tool toggles and send/stop states.
+- `components/brand-mark.tsx`:
+  - The `Emblem` is an inline SVG sparkle in theme colours. It uses no `<defs>` ids, so hidden or
+    repeated copies always render.
+  - The `AssistantAvatar` uses `bootstrap.brand.assistantIcon` when it is set, and falls back to
+    the emblem if the image fails to load.
+  - The icon is resolved by `lib/server/brand.ts`, in this order: admin upload (stored in
+    `platform_settings`), then `public/assets/assistant-avatar.*`, then the built-in emblem. The
+    uploaded icon is served by `GET /api/brand/icon` with a sandboxing CSP.
+- Preferences:
+  - `lib/preferences.ts` holds the shared zod schema and its defaults; the data is stored in
+    `users.preferences` (jsonb).
+  - `components/preferences-provider.tsx` holds client state, sends `PATCH /api/account
+    {preferences}`, and sets `data-font` / `data-density` on `<html>`. The layout sets the same
+    attributes on the server.
+  - `components/settings/panels.tsx` is shared by the Settings window
+    (`components/settings/settings-dialog.tsx`) and /settings.
+- Bidirectional text: `unicode-bidi: plaintext` on prose blocks and message bubbles; `<bdi>` and
+  Unicode isolates around fixed Latin strings inside RTL text.
 - `components/admin/*`: dashboard pages, all data from `/api/admin/*`.
 - i18n: `lib/i18n/locales/*.ts`, 14 languages; non-English dictionaries are typed against English,
   so a missing key fails `tsc`, and a unit test checks placeholders and that nothing is left in English.
   `dir="rtl"` for Arabic, Hebrew, Persian; layout uses logical CSS properties (`ms-`, `ps-`, `start-`).
-- Themes: system/dark/light via `data-theme` and CSS variables.
+- Themes: system/dark/light via `data-theme` and CSS variables; font size via `data-font`, which
+  scales the root rem; density via `data-density`, which sets the `--msg-gap` CSS variable.
 - PWA: `public/manifest.webmanifest`, `public/sw.js` (caches only static assets; never API
   responses or pages with private data), offline page.
 - PDF creation: `/print/[id]` renders a print stylesheet and opens the browser's Save as PDF,

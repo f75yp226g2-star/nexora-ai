@@ -36,7 +36,7 @@ export default async function Home() {
         <section className="py-16 text-center sm:py-24">
           <div className="mx-auto mb-6 w-fit"><Logo size={72} /></div>
           <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
-            <span className="brand-text">{d["app.tagline"]}</span>
+            <bdi className="brand-text">{d["app.tagline"]}</bdi>
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg text-muted">{d["landing.subtitle"]}</p>
           <div className="mt-8 flex justify-center gap-3">

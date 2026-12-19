@@ -23,7 +23,7 @@ export function PrintView({ title, messages }: { title: string; messages: Msg[] 
         <Logo size={32} />
         <div>
           <h1 className="text-xl font-semibold" dir="auto">{title || t("chat.untitled")}</h1>
-          <p className="text-xs text-gray-500">{t("app.name")} — {t("app.tagline")}</p>
+          <p className="text-xs text-gray-500">{t("app.name")} — <bdi>{t("app.tagline")}</bdi></p>
         </div>
       </div>
       {messages.map((m) => (

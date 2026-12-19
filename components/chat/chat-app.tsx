@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../i18n-provider";
 import { Icon, Logo } from "../icons";
+import { BrandContext, Emblem } from "../brand-mark";
+import { PreferencesProvider, usePreferences } from "../preferences-provider";
+import { SettingsDialog } from "../settings/settings-dialog";
 import { Alert, Dialog, Field, Menu, Spinner } from "../ui";
 import { Sidebar } from "./sidebar";
 import { MessageView } from "./message-view";
@@ -29,7 +32,31 @@ type ServerMessage = {
 const tempId = () => `tmp-${Math.random().toString(36).slice(2)}`;
 
 export function ChatApp({ boot, initialConversationId }: { boot: Bootstrap; initialConversationId: string | null }) {
+  return (
+    <PreferencesProvider initial={boot.user.preferences}>
+      <BrandContext.Provider value={boot.brand}>
+        <ChatAppInner boot={boot} initialConversationId={initialConversationId} />
+      </BrandContext.Provider>
+    </PreferencesProvider>
+  );
+}
+
+const SIDEBAR_KEY = "nexora_sidebar_collapsed";
+
+function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initialConversationId: string | null }) {
   const { t, te, locale } = useI18n();
+  const { prefs } = usePreferences();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => setCollapsed(localStorage.getItem(SIDEBAR_KEY) === "1"), []);
+  const toggleSidebar = () => {
+    if (window.matchMedia("(min-width: 768px)").matches) {
+      setCollapsed((c) => {
+        localStorage.setItem(SIDEBAR_KEY, c ? "0" : "1");
+        return !c;
+      });
+    } else setSidebarOpen(true);
+  };
   const user = boot.user;
   const chatModels = useMemo(() => boot.models.filter((m) => m.kind === "chat"), [boot.models]);
   const hasImageModel = boot.models.some((m) => m.kind === "image");
@@ -164,7 +191,7 @@ export function ChatApp({ boot, initialConversationId }: { boot: Bootstrap; init
   // ---- Auto-scroll ----
   useEffect(() => {
     const el = scrollRef.current;
-    if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
+    if (el && stickToBottom.current && messages.length) el.scrollTop = el.scrollHeight;
   }, [messages]);
   const onScroll = () => {
     const el = scrollRef.current;
@@ -217,6 +244,18 @@ export function ChatApp({ boot, initialConversationId }: { boot: Bootstrap; init
     const ac = new AbortController();
     abortRef.current = ac;
     let assistantId = assistantTmp;
+    // With "Stream responses" off, text is collected and shown once the reply is complete.
+    const live = prefs.streamResponses;
+    let held = "";
+    let heldReasoning = "";
+    const flush = () => {
+      if (!held && !heldReasoning) return;
+      const text = held;
+      const reasoningText = heldReasoning;
+      held = "";
+      heldReasoning = "";
+      patchMsg(assistantId, (m) => ({ ...m, content: m.content + text, reasoning: reasoningText ? (m.reasoning ?? "") + reasoningText : m.reasoning }));
+    };
     try {
       const res = await rawApi("/api/chat", {
         json: {
@@ -246,16 +285,20 @@ export function ChatApp({ boot, initialConversationId }: { boot: Bootstrap; init
             setConversations((cs) => [summary, ...cs.filter((c) => c.id !== summary.id)]);
           }
         } else if (ev.t === "text") {
-          patchMsg(assistantId, (m) => ({ ...m, content: m.content + ev.text }));
+          if (live) patchMsg(assistantId, (m) => ({ ...m, content: m.content + ev.text }));
+          else held += ev.text;
         } else if (ev.t === "reasoning") {
-          patchMsg(assistantId, (m) => ({ ...m, reasoning: (m.reasoning ?? "") + ev.text }));
+          if (live) patchMsg(assistantId, (m) => ({ ...m, reasoning: (m.reasoning ?? "") + ev.text }));
+          else heldReasoning += ev.text;
         } else if (ev.t === "sources") {
           patchMsg(assistantId, (m) => ({ ...m, sources: [...m.sources, ...ev.sources.filter((s) => !m.sources.some((x) => x.url === s.url))] }));
         } else if (ev.t === "notice") {
           patchMsg(assistantId, (m) => ({ ...m, notices: [...(m.notices ?? []), { code: ev.code, files: ev.files }] }));
         } else if (ev.t === "error") {
+          flush();
           patchMsg(assistantId, (m) => ({ ...m, status: "error", errorCode: ev.code }));
         } else if (ev.t === "done") {
+          flush();
           const persisted = !ephemeral;
           patchMsg(assistantId, (m) => ({ ...m, status: m.status === "error" ? "error" : ev.status, persisted }));
         }
@@ -263,6 +306,7 @@ export function ChatApp({ boot, initialConversationId }: { boot: Bootstrap; init
       if (!ephemeral) setConversations((cs) => cs.map((c) => (c.id === activeId ? { ...c, updated_at: new Date().toISOString() } : c)));
     } catch (e) {
       if ((e as Error).name === "AbortError") {
+        flush();
         patchMsg(assistantId, (m) => ({ ...m, status: "stopped" }));
       } else {
         const code = e instanceof ApiError ? e.code : "network";
@@ -382,7 +426,7 @@ export function ChatApp({ boot, initialConversationId }: { boot: Bootstrap; init
     <div className="flex h-dvh overflow-hidden">
       <a href="#composer" className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded focus:bg-elev focus:p-2">{t("common.skipToContent")}</a>
       {sidebarOpen && <div className="fixed inset-0 z-30 bg-black/40 md:hidden" onClick={() => setSidebarOpen(false)} aria-hidden />}
-      <div className={`fixed inset-y-0 start-0 z-40 transition-transform md:static ${sidebarOpen ? "translate-x-0" : "max-md:ltr:-translate-x-full max-md:rtl:translate-x-full"}`}>
+      <div className={`fixed inset-y-0 start-0 z-40 transition-transform md:static ${collapsed ? "md:hidden" : ""} ${sidebarOpen ? "translate-x-0" : "max-md:ltr:-translate-x-full max-md:rtl:translate-x-full"}`}>
         <Sidebar
           user={user}
           conversations={conversations}
@@ -400,15 +444,22 @@ export function ChatApp({ boot, initialConversationId }: { boot: Bootstrap; init
           onDelete={setDeleteTarget}
           onSignOut={signOut}
           onClose={() => setSidebarOpen(false)}
+          onCollapse={toggleSidebar}
+          onOpenSettings={() => { setSidebarOpen(false); setSettingsOpen(true); }}
         />
       </div>
 
       <main className="flex min-w-0 flex-1 flex-col" id="main">
-        <header className="no-print flex items-center gap-2 border-b border-line px-3 py-2">
-          <button className="icon-btn md:hidden" onClick={() => setSidebarOpen(true)} aria-label={t("nav.toggleSidebar")}><Icon.Menu /></button>
+        <header className="no-print flex h-14 shrink-0 items-center gap-1 px-2 sm:px-3">
+          <button className={`icon-btn ${collapsed ? "" : "md:hidden"}`} onClick={toggleSidebar} aria-label={t("nav.toggleSidebar")} title={t("nav.toggleSidebar")}>
+            <Icon.SidebarToggle />
+          </button>
+          <button className={`icon-btn ${collapsed ? "" : "md:hidden"}`} onClick={() => newChat()} aria-label={t("nav.newChat")} title={t("nav.newChat")}>
+            <Icon.NewChat />
+          </button>
           {!noModels && (
             <select
-              className="input !w-auto max-w-[55vw] !py-1.5 text-sm font-medium"
+              className="model-pill text-[0.95rem]"
               aria-label={t("chat.model")}
               value={modelId ?? ""}
               onChange={(e) => setModelId(e.target.value)}
@@ -440,7 +491,7 @@ export function ChatApp({ boot, initialConversationId }: { boot: Bootstrap; init
         </header>
 
         <div ref={scrollRef} onScroll={onScroll} className="scrollbar-thin flex-1 overflow-y-auto" aria-live="polite" aria-busy={busy}>
-          <div className="mx-auto w-full max-w-3xl px-4 py-6">
+          <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-4 sm:px-6">
             {ephemeral && !activeId && (
               <div className="mb-4"><Alert kind="info">{user.saveHistory ? t("chat.temporaryHelp") : t("chat.historyOff")}</Alert></div>
             )}
@@ -456,20 +507,25 @@ export function ChatApp({ boot, initialConversationId }: { boot: Bootstrap; init
             ) : notFound ? (
               <div className="mt-16 text-center text-muted">{t("chat.notFound")}</div>
             ) : messages.length === 0 ? (
-              <div className="mt-[10vh] text-center">
-                <div className="mx-auto w-fit"><Logo size={56} /></div>
-                <h1 className="mt-4 text-2xl font-semibold">{t("chat.emptyTitle")}</h1>
-                <p className="mt-1 brand-text font-medium">{t("app.tagline")}</p>
-                <div className="mx-auto mt-8 grid max-w-2xl gap-2 sm:grid-cols-2">
-                  {(["chat.s1", "chat.s2", "chat.s3", "chat.s4"] as const).map((k) => (
-                    <button key={k} className="card px-4 py-3 text-start text-sm hover:bg-hover" onClick={() => setPrefill(t(k))}>
+              <div className="mt-[4vh] text-center sm:mt-[11vh]">
+                <div className="mx-auto w-fit"><Emblem size={56} /></div>
+                <h1 className="mt-5 text-2xl font-semibold leading-tight sm:text-[2rem]">
+                  {user.displayName.trim() && (
+                    <span className="brand-text mb-1 block" dir="auto">{t("chat.greeting", { name: user.displayName.trim().split(/\s+/)[0] })}</span>
+                  )}
+                  <span className={user.displayName.trim() ? "text-muted" : ""}>{t("chat.emptyTitle")}</span>
+                </h1>
+                <p className="mt-3 text-sm font-medium text-subtle"><bdi>{t("app.tagline")}</bdi></p>
+                <div className="mx-auto mt-8 grid max-w-2xl gap-2.5 sm:mt-10 sm:grid-cols-2">
+                  {(["chat.s1", "chat.s2", "chat.s3", "chat.s4"] as const).map((k, i) => (
+                    <button key={k} className={`bidi-plain rounded-2xl border border-line bg-elev px-4 py-3.5 text-start text-sm text-muted transition hover:border-accent/40 hover:bg-soft hover:text-fg ${i >= 2 ? "max-sm:hidden" : ""}`} dir="auto" onClick={() => setPrefill(t(k))}>
                       {t(k)}
                     </button>
                   ))}
                 </div>
               </div>
             ) : (
-              <div className="space-y-6">
+              <div className="msg-list">
                 {messages.map((m, i) => (
                   <MessageView
                     key={m.id}
@@ -490,7 +546,7 @@ export function ChatApp({ boot, initialConversationId }: { boot: Bootstrap; init
           </div>
         </div>
 
-        <div className="mx-auto w-full max-w-3xl px-4 pb-4" id="composer">
+        <div className="mx-auto w-full max-w-3xl px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4" id="composer">
           {banner && (
             <div className="mb-2 flex items-start gap-2">
               <div className="flex-1"><Alert>{banner}</Alert></div>
@@ -520,6 +576,7 @@ export function ChatApp({ boot, initialConversationId }: { boot: Bootstrap; init
             onStop={() => abortRef.current?.abort()}
             onError={(code) => setBanner(te(code))}
             prefill={prefill}
+            enterToSend={prefs.enterToSend}
           />
           <p className="mt-2 text-center text-xs text-subtle">{t("chat.disclaimer")}</p>
         </div>
@@ -535,6 +592,7 @@ export function ChatApp({ boot, initialConversationId }: { boot: Bootstrap; init
         </div>
       </Dialog>
       <ReportDialog messageId={reportTarget} onClose={() => setReportTarget(null)} />
+      <SettingsDialog boot={boot} open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );
 }

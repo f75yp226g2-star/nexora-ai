@@ -130,6 +130,29 @@ Web search: Claude and Gemini models with "Native web search" use their provider
 built-in search with citations. For other models set `TAVILY_API_KEY` or
 `BRAVE_SEARCH_API_KEY`.
 
+### Assistant icon and branding
+
+Assistant replies show a built-in SVG sparkle emblem in the theme colours. To use your own icon:
+- **Admin → Platform settings → Assistant icon → Upload icon** (SVG, PNG, WebP or JPEG up to
+  256 KB). It is stored in the database, so it survives redeploys. SVGs with scripts, event
+  handlers, external links or embedded HTML are rejected, and the icon is served with a
+  sandboxing CSP. **Use default** removes it.
+- Or put a file at `public/assets/assistant-avatar.svg` (or `.png`, `.webp`, `.jpg`) before
+  building. An admin upload takes priority over this file.
+
+The system prompt tells the assistant that it is NEXORA AI, produced by Yazan Mohammad Abu Raad
+(يزن محمد أبو رعد). This is in `BRAND` in `lib/server/ai/context.ts`.
+
+### User preferences
+
+Each user's preferences are stored in `users.preferences` (migration `003_user_preferences.sql`;
+`npm run db:migrate` applies it, and the Docker start script runs it automatically). They are set
+in the Settings window (account menu → Settings) or on /settings:
+- font size and message density;
+- whether to stream responses;
+- enter-to-send;
+- response tone.
+
 ## 5. Run
 
 Development:
