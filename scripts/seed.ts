@@ -1,13 +1,14 @@
 /**
  * Seeds the provider catalogue. Idempotent: existing providers/models are left
  * untouched. No API keys are written here — keys come from server-side env vars
- * (ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY) or are entered in
+ * (GEMINI_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY) or are entered in
  * Admin → Providers, where they are encrypted at rest.
  *
- * Only Claude models are pre-registered, because their IDs and prices are known.
- * OpenAI and Google models are imported from the provider's live model list
- * (Admin → Providers → "Import models") once a key is configured, so the
- * catalogue never lists a model the account cannot actually call.
+ * Google Gemini is the default provider. Its pre-registered models are Flash models
+ * that Google offers on the Gemini API free tier; they are priced at $0 here because a
+ * free-tier key is not billed (set real prices in Admin → Providers if you enable billing).
+ * Claude models are pre-registered too; OpenAI models are imported from the live list.
+ * Nothing here ever switches a conversation to another model automatically.
  */
 import { asSystem, one, pool } from "@/lib/server/db";
 
@@ -22,6 +23,14 @@ const CLAUDE_MODELS = [
   { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", inP: 2, outP: 10, def: false, order: 20, maxOut: 32000 },
   { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", inP: 0.1, outP: 0.5, def: false, order: 30, maxOut: 16000 },
 ];
+
+const GEMINI_MODELS = [
+  { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", def: true, order: 1, maxOut: 8192 },
+  { id: "gemini-2.5-flash-lite", name: "Gemini 2.5 Flash-Lite", def: false, order: 2, maxOut: 8192 },
+];
+
+/** Marker so Gemini is made the default once; later admin choices are respected. */
+const GEMINI_DEFAULT_MARK = "seed.gemini_default_applied";
 
 async function main() {
   await asSystem(async (tx) => {
@@ -49,6 +58,33 @@ async function main() {
          JSON.stringify({ server_fallback: m.id !== "claude-haiku-5-5" }), m.order],
       );
       console.log(`model ${m.id}: ${r.rowCount ? "created" : "exists"}`);
+    }
+
+    for (const m of GEMINI_MODELS) {
+      const r = await tx.query(
+        `INSERT INTO models (provider_id, model_id, display_name, kind, enabled, is_default, supports_vision,
+           supports_reasoning, supports_native_search, supports_documents, context_window, max_output_tokens,
+           input_price_per_mtok, output_price_per_mtok, options, sort_order)
+         VALUES ($1, $2, $3, 'chat', true, false, true, true, true, true, 1000000, $4, 0, 0, '{"free_tier": true}', $5)
+         ON CONFLICT (provider_id, model_id, kind) DO NOTHING`,
+        [ids.google, m.id, m.name, m.maxOut, m.order],
+      );
+      console.log(`model ${m.id}: ${r.rowCount ? "created" : "exists"}`);
+    }
+
+    // Make the free-tier Gemini model the default exactly once (new and existing installs).
+    const marked = await one(tx, "SELECT 1 FROM platform_settings WHERE key = $1", [GEMINI_DEFAULT_MARK]);
+    if (!marked) {
+      const def = GEMINI_MODELS.find((m) => m.def)!;
+      const target = await one<{ id: string }>(
+        tx, "SELECT id FROM models WHERE provider_id = $1 AND model_id = $2 AND kind = 'chat'", [ids.google, def.id]);
+      if (target) {
+        await tx.query("UPDATE models SET is_default = false WHERE kind = 'chat' AND is_default AND id <> $1", [target.id]);
+        await tx.query("UPDATE models SET is_default = true, enabled = true WHERE id = $1", [target.id]);
+        await tx.query("UPDATE providers SET enabled = true WHERE id = $1", [ids.google]);
+        await tx.query("INSERT INTO platform_settings (key, value) VALUES ($1, 'true'::jsonb)", [GEMINI_DEFAULT_MARK]);
+        console.log(`default chat model: ${def.id}`);
+      }
     }
   });
   console.log("seed complete. Configure API keys via env vars or Admin → Providers.");

@@ -9,8 +9,9 @@ in the browser; you never use a terminal.
 
 You need:
 - a GitHub account, with this project in a repository;
-- an API key from at least one AI provider (Anthropic, OpenAI or Google), so the assistant can
-  answer. You add it at the end, inside the website.
+- a **Google Gemini API key** (free: <https://aistudio.google.com/apikey>). Gemini is the
+  default AI. Anthropic or OpenAI keys also work. The key lets the assistant
+  answer. You add it in step 3.
 
 ---
 
@@ -29,13 +30,14 @@ You need:
 
 ## 3. Enter the settings (Variables)
 
-Click your **app** box (not Postgres), open the **Variables** tab, and add these three:
+Click your **app** box (not Postgres), open the **Variables** tab, and add these four:
 
 | Name | Value |
 |---|---|
 | `MIGRATION_DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (type it exactly like this; it links the database) |
 | `NEXORA_ADMIN_EMAIL` | your email address (this becomes the admin account) |
 | `NEXORA_ADMIN_PASSWORD` | a password you choose: at least 10 characters, with letters and numbers |
+| `GEMINI_API_KEY` | your Gemini API key from <https://aistudio.google.com/apikey> (it stays on the server; it is never shown in the website) |
 
 If your database box has a different name than `Postgres`, use that name instead, e.g.
 `${{MyDB.DATABASE_URL}}`.
@@ -70,12 +72,17 @@ If your database box has a different name than `Postgres`, use that name instead
    step 3.
 4. Optional: in your phone's browser menu, choose **Add to Home Screen** to get an app icon.
 
-## 7. Connect an AI model
+## 7. Check the AI works
 
 1. In the website, open **Admin** (top menu) → **AI providers**.
-2. On Anthropic, OpenAI or Google Gemini, click **Replace API key** and paste your key.
-3. Click **Test connection**. You should see "Connected".
-4. Make sure at least one model is switched **on**. Go back to the chat and send a message.
+2. On **Google Gemini** (it says "Using server environment variable GEMINI_API_KEY"), click
+   **Test connection**. You should see "Connected. … models available." and "A test message to
+   Gemini 2.5 Flash was answered."
+3. Go back to the chat and send a message, in any language. The answer streams in from Gemini.
+
+Forgot the key in step 3? Add `GEMINI_API_KEY` under **Variables** now, or click **Replace API
+key** on Google Gemini and paste it there. To use Anthropic or OpenAI as well, click **Replace
+API key** on that provider.
 
 Done. Every time you push changes to GitHub, Railway rebuilds and updates the site on its own.
 
@@ -92,6 +99,10 @@ Done. Every time you push changes to GitHub, Railway rebuilds and updates the si
   `NEXORA_ADMIN_PASSWORD` afterwards has no effect, because the admin already exists.
 - **If the site shows an error:** open the app box → **Deploy Logs**. Lines starting with
   `[start]` show each startup step. Missing variables are named there.
+- **Free Gemini limits:** the free tier has a daily and a per-minute limit. When a limit is
+  reached, the chat says so clearly, and it works again after the limit resets. NEXORA never
+  switches to a paid model by itself. A key stays free as long as its Google project has no
+  billing account.
 - **Optional extras:** `TAVILY_API_KEY` or `BRAVE_SEARCH_API_KEY` for web search with sources;
   `CLAMAV_HOST` for virus scanning of uploads. See SETUP.md.
 - **Another host?** The `Dockerfile` works on any Docker host (Render, Fly.io, a VPS). Give it a

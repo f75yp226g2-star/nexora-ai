@@ -65,6 +65,7 @@ export class ProviderError extends Error {
     public code:
       | "provider_auth"
       | "provider_rate_limited"
+      | "provider_quota_exceeded"
       | "provider_bad_request"
       | "provider_unavailable"
       | "provider_unreachable"

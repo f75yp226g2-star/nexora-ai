@@ -1,118 +1,146 @@
 import "server-only";
+import { ApiError, GoogleGenAI, type Content, type GenerateContentConfig, type Part } from "@google/genai";
 import type { ChatProvider, ChatRequest, ProviderConfig, Source, StreamEvent } from "./types";
-import { ProviderError, providerErrorFromStatus } from "./types";
-import { readErrorDetail, sseData } from "./sse";
+import { ProviderError } from "./types";
 
-/** Google Gemini via the Generative Language REST API. */
-function base(p: ProviderConfig) {
-  return (p.baseUrl || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, "");
-}
-
-async function gfetch(p: ProviderConfig, path: string, init: RequestInit) {
+/**
+ * Google Gemini through the official Google Gen AI SDK (@google/genai), using the
+ * Gemini Developer API (API key), never Vertex AI.
+ *
+ * Cost safety: requests go to exactly the model the admin enabled. We never set
+ * `modelSelectionConfig`, `routingConfig` or `serviceTier`, and never retry on another
+ * model, so the SDK cannot move a conversation to a different (possibly paid) model.
+ */
+function client(p: ProviderConfig): GoogleGenAI {
   if (!p.apiKey) throw new ProviderError("provider_not_configured");
-  let res: Response;
-  try {
-    res = await fetch(`${base(p)}${path}`, {
-      ...init,
-      headers: { "content-type": "application/json", "x-goog-api-key": p.apiKey },
-    });
-  } catch (e) {
-    if ((e as Error).name === "AbortError") throw e;
-    throw new ProviderError("provider_unreachable", (e as Error).message);
-  }
-  if (!res.ok) throw providerErrorFromStatus(res.status, await readErrorDetail(res));
-  return res;
+  return new GoogleGenAI({
+    vertexai: false,
+    apiKey: p.apiKey,
+    // A custom base URL is only for tests or a self-hosted gateway; default is Google's endpoint.
+    ...(p.baseUrl ? { httpOptions: { baseUrl: p.baseUrl } } : {}),
+  });
 }
 
-type Part = { text?: string; thought?: boolean };
-type GChunk = {
-  candidates?: {
-    content?: { parts?: Part[] };
-    finishReason?: string;
-    groundingMetadata?: { groundingChunks?: { web?: { uri?: string; title?: string } }[] };
-  }[];
-  promptFeedback?: { blockReason?: string };
-  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+type GError = {
+  error?: {
+    code?: number;
+    message?: string;
+    status?: string;
+    details?: { "@type"?: string; reason?: string; retryDelay?: string; violations?: { quotaId?: string; quotaMetric?: string }[] }[];
+  };
 };
+
+/**
+ * Maps a Gemini API failure to a code the UI translates. Quota failures are split:
+ * per-minute limits → "provider_rate_limited" (try again shortly);
+ * daily / free-tier / billing limits → "provider_quota_exceeded" (try again later).
+ */
+export function geminiError(status: number, message: string): ProviderError {
+  let body: GError = {};
+  try {
+    body = JSON.parse(message) as GError;
+  } catch {
+    /* plain text */
+  }
+  const err = body.error ?? {};
+  const details = err.details ?? [];
+  const detail = (err.message || message || "").slice(0, 500);
+  const reasons = details.map((d) => d.reason ?? "");
+  if (reasons.includes("API_KEY_INVALID") || status === 401 || status === 403) return new ProviderError("provider_auth", detail);
+  if (status === 429 || err.status === "RESOURCE_EXHAUSTED") {
+    const quotaIds = details.flatMap((d) => d.violations ?? []).map((v) => `${v.quotaId ?? ""} ${v.quotaMetric ?? ""}`);
+    const retry = details.find((d) => d.retryDelay)?.retryDelay;
+    const extra = retry ? ` (retry after ${retry})` : "";
+    const perMinuteOnly = quotaIds.length > 0 && quotaIds.every((q) => /PerMinute/i.test(q));
+    return new ProviderError(perMinuteOnly ? "provider_rate_limited" : "provider_quota_exceeded", detail + extra);
+  }
+  if (status >= 500) return new ProviderError("provider_unavailable", detail);
+  return new ProviderError("provider_bad_request", detail);
+}
+
+function mapError(e: unknown): never {
+  if (e instanceof ProviderError) throw e;
+  if (e instanceof ApiError) throw geminiError(e.status, e.message);
+  const err = e as Error;
+  if (err?.name === "AbortError") throw e;
+  throw new ProviderError("provider_unreachable", err?.message ?? String(e));
+}
+
+export function toGeminiContents(req: Pick<ChatRequest, "messages">): Content[] {
+  return req.messages.map((m) => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: m.parts.map((p): Part => (p.type === "text" ? { text: p.text } : { inlineData: { mimeType: p.mime, data: p.data } })),
+  }));
+}
+
+const BLOCKED = new Set(["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "IMAGE_SAFETY", "RECITATION"]);
 
 export const googleProvider: ChatProvider = {
   async *stream(req: ChatRequest): AsyncGenerator<StreamEvent> {
-    const body: Record<string, unknown> = {
-      systemInstruction: { parts: [{ text: req.system }] },
-      contents: req.messages.map((m) => ({
-        role: m.role === "assistant" ? "model" : "user",
-        parts: m.parts.map((p) => (p.type === "text" ? { text: p.text } : { inline_data: { mime_type: p.mime, data: p.data } })),
-      })),
-      generationConfig: {
-        maxOutputTokens: req.maxTokens,
-        ...(req.model.supportsReasoning ? { thinkingConfig: { includeThoughts: req.reasoning } } : {}),
-      },
+    const ai = client(req.provider);
+    const config: GenerateContentConfig = {
+      systemInstruction: req.system,
+      maxOutputTokens: req.maxTokens,
+      abortSignal: req.signal,
+      ...(req.model.supportsReasoning ? { thinkingConfig: { includeThoughts: req.reasoning } } : {}),
+      ...(req.nativeSearch ? { tools: [{ googleSearch: {} }] } : {}),
     };
-    if (req.nativeSearch) body.tools = [{ google_search: {} }];
 
-    const res = await gfetch(req.provider, `/models/${encodeURIComponent(req.model.modelId)}:streamGenerateContent?alt=sse`, {
-      method: "POST",
-      body: JSON.stringify(body),
-      signal: req.signal,
-    });
-    if (!res.body) throw new ProviderError("provider_unavailable", "empty body");
+    let stream: AsyncGenerator<import("@google/genai").GenerateContentResponse>;
+    try {
+      stream = await ai.models.generateContentStream({ model: req.model.modelId, contents: toGeminiContents(req), config });
+    } catch (e) {
+      mapError(e);
+    }
 
     const seen = new Set<string>();
     let usage = { inputTokens: 0, outputTokens: 0 };
     let refused = false;
-    for await (const data of sseData(res.body)) {
-      let chunk: GChunk;
-      try {
-        chunk = JSON.parse(data);
-      } catch {
-        continue;
-      }
-      if (chunk.promptFeedback?.blockReason) refused = true;
-      const cand = chunk.candidates?.[0];
-      for (const part of cand?.content?.parts ?? []) {
-        if (!part.text) continue;
-        yield part.thought ? { type: "reasoning", text: part.text } : { type: "text", text: part.text };
-      }
-      if (cand?.finishReason && ["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"].includes(cand.finishReason)) refused = true;
-      const chunks = cand?.groundingMetadata?.groundingChunks ?? [];
-      const sources: Source[] = [];
-      for (const g of chunks) {
-        if (g.web?.uri && !seen.has(g.web.uri)) {
-          seen.add(g.web.uri);
-          sources.push({ title: g.web.title || g.web.uri, url: g.web.uri });
+    try {
+      for await (const chunk of stream) {
+        if (chunk.promptFeedback?.blockReason) refused = true;
+        const cand = chunk.candidates?.[0];
+        for (const part of cand?.content?.parts ?? []) {
+          if (!part.text) continue;
+          yield part.thought ? { type: "reasoning", text: part.text } : { type: "text", text: part.text };
+        }
+        if (cand?.finishReason && BLOCKED.has(String(cand.finishReason))) refused = true;
+        const sources: Source[] = [];
+        for (const g of cand?.groundingMetadata?.groundingChunks ?? []) {
+          const uri = g.web?.uri;
+          if (uri && !seen.has(uri)) {
+            seen.add(uri);
+            sources.push({ title: g.web?.title || uri, url: uri });
+          }
+        }
+        if (sources.length) yield { type: "sources", sources };
+        const u = chunk.usageMetadata;
+        if (u) {
+          usage = {
+            inputTokens: u.promptTokenCount ?? 0,
+            outputTokens: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0),
+          };
         }
       }
-      if (sources.length) yield { type: "sources", sources };
-      if (chunk.usageMetadata) {
-        usage = {
-          inputTokens: chunk.usageMetadata.promptTokenCount ?? 0,
-          outputTokens: (chunk.usageMetadata.candidatesTokenCount ?? 0) + (chunk.usageMetadata.thoughtsTokenCount ?? 0),
-        };
-      }
+    } catch (e) {
+      mapError(e);
     }
     if (refused) yield { type: "refusal" };
     yield { type: "usage", ...usage };
   },
 
   async listModels(p: ProviderConfig) {
+    const ai = client(p);
     const out: { id: string; name: string }[] = [];
-    let pageToken = "";
-    for (let i = 0; i < 10; i++) {
-      const res = await gfetch(p, `/models?pageSize=200${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`, {
-        method: "GET",
-        signal: AbortSignal.timeout(20_000),
-      });
-      const json = (await res.json()) as {
-        models?: { name: string; displayName?: string; supportedGenerationMethods?: string[] }[];
-        nextPageToken?: string;
-      };
-      for (const m of json.models ?? []) {
-        if (m.supportedGenerationMethods?.includes("generateContent")) {
-          out.push({ id: m.name.replace(/^models\//, ""), name: m.displayName || m.name });
-        }
+    try {
+      const pager = await ai.models.list({ config: { pageSize: 100, abortSignal: AbortSignal.timeout(20_000) } });
+      for await (const m of pager) {
+        const actions = m.supportedActions ?? [];
+        if (m.name && actions.includes("generateContent")) out.push({ id: m.name.replace(/^models\//, ""), name: m.displayName || m.name });
+        if (out.length >= 500) break;
       }
-      if (!json.nextPageToken) break;
-      pageToken = json.nextPageToken;
+    } catch (e) {
+      mapError(e);
     }
     return out;
   },

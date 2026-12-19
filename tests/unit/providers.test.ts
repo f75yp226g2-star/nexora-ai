@@ -112,7 +112,7 @@ describe("OpenAI / OpenAI-compatible adapter", () => {
   });
 });
 
-describe("Google Gemini adapter", () => {
+describe("Google Gemini adapter (official @google/genai SDK)", () => {
   it("streams text, thoughts, grounding sources and usage", async () => {
     const s = await server((c, res) =>
       sse(res, [
@@ -127,16 +127,94 @@ describe("Google Gemini adapter", () => {
     expect(ev).toContainEqual({ type: "sources", sources: [{ title: "A", url: "https://a.example" }] });
     expect(ev.at(-1)).toEqual({ type: "usage", inputTokens: 5, outputTokens: 5 });
     const call = s.calls[0];
-    expect(call.url).toBe("/models/model-x:streamGenerateContent?alt=sse");
+    expect(call.url).toBe("/v1/models/model-x:streamGenerateContent?alt=sse");
     expect(call.headers["x-goog-api-key"]).toBe("k-test");
-    const body = call.body as { tools: unknown[]; systemInstruction: unknown; generationConfig: { thinkingConfig: unknown } };
-    expect(body.tools).toEqual([{ google_search: {} }]);
-    expect(body.systemInstruction).toEqual({ parts: [{ text: "SYS" }] });
+    const body = call.body as Record<string, unknown> & { generationConfig: Record<string, unknown> };
+    expect(body.tools).toEqual([{ googleSearch: {} }]);
+    expect(body.systemInstruction).toEqual({ parts: [{ text: "SYS" }], role: "user" });
     expect(body.generationConfig.thinkingConfig).toEqual({ includeThoughts: true });
+    expect(body.generationConfig.maxOutputTokens).toBe(1000);
+    // Never lets the API pick or route to a different (possibly paid) model or tier.
+    const raw = JSON.stringify(body);
+    for (const f of ["modelSelectionConfig", "routingConfig", "serviceTier"]) expect(raw).not.toContain(f);
   });
+
+  it("sends the whole conversation history in order, with images, in any language", async () => {
+    const s = await server((c, res) => sse(res, [{ data: { candidates: [{ content: { parts: [{ text: "اسمك سارة" }] }, finishReason: "STOP" }] } }]));
+    const messages = [
+      { role: "user" as const, parts: [{ type: "text" as const, text: "مرحبا، اسمي سارة" }] },
+      { role: "assistant" as const, parts: [{ type: "text" as const, text: "أهلاً سارة!" }] },
+      { role: "user" as const, parts: [{ type: "text" as const, text: "מה השם שלי?" }, { type: "image" as const, mime: "image/png", data: "AAAA" }] },
+    ];
+    const ev = await collect(googleProvider.stream(req("google", s.url, { messages })));
+    expect(textOf(ev)).toBe("اسمك سارة");
+    expect((s.calls[0].body as { contents: unknown }).contents).toEqual([
+      { role: "user", parts: [{ text: "مرحبا، اسمي سارة" }] },
+      { role: "model", parts: [{ text: "أهلاً سارة!" }] },
+      { role: "user", parts: [{ text: "מה השם שלי?" }, { inlineData: { mimeType: "image/png", data: "AAAA" } }] },
+    ]);
+  });
+
   it("flags safety blocks as refusals", async () => {
     const s = await server((c, res) => sse(res, [{ data: { candidates: [{ finishReason: "SAFETY" }] } }]));
     expect(await collect(googleProvider.stream(req("google", s.url)))).toContainEqual({ type: "refusal" });
+  });
+
+  const quotaBody = (quotaId: string) => ({
+    error: {
+      code: 429, status: "RESOURCE_EXHAUSTED", message: "You exceeded your current quota.",
+      details: [
+        { "@type": "type.googleapis.com/google.rpc.QuotaFailure", violations: [{ quotaMetric: "generativelanguage.googleapis.com/generate_content_free_tier_requests", quotaId }] },
+        { "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "37s" },
+      ],
+    },
+  });
+  async function failWith(status: number, json: unknown) {
+    const s = await server((c, res) => {
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(JSON.stringify(json));
+    });
+    return collect(googleProvider.stream(req("google", s.url))).then(
+      () => { throw new Error("expected failure"); },
+      (e) => e as ProviderError,
+    );
+  }
+
+  it("reports a free-tier daily quota as a usage-limit error, never switching models", async () => {
+    const e = await failWith(429, quotaBody("GenerateRequestsPerDayPerProjectPerModel-FreeTier"));
+    expect(e).toBeInstanceOf(ProviderError);
+    expect(e.code).toBe("provider_quota_exceeded");
+    expect(e.detail).toContain("37s");
+  });
+
+  it("reports a per-minute limit as a short rate limit", async () => {
+    const e = await failWith(429, quotaBody("GenerateRequestsPerMinutePerProjectPerModel-FreeTier"));
+    expect(e.code).toBe("provider_rate_limited");
+  });
+
+  it("reports an invalid API key as an auth error", async () => {
+    const e = await failWith(400, { error: { code: 400, status: "INVALID_ARGUMENT", message: "API key not valid.", details: [{ "@type": "type.googleapis.com/google.rpc.ErrorInfo", reason: "API_KEY_INVALID" }] } });
+    expect(e.code).toBe("provider_auth");
+  });
+
+  it("requires a key", async () => {
+    const r = req("google", "http://127.0.0.1:9");
+    r.provider.apiKey = null;
+    await expect(collect(googleProvider.stream(r))).rejects.toMatchObject({ code: "provider_not_configured" });
+  });
+
+  it("lists only models that can chat", async () => {
+    const s = await server((c, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ models: [
+        { name: "models/gemini-2.5-flash", displayName: "Gemini 2.5 Flash", supportedGenerationMethods: ["generateContent", "countTokens"] },
+        { name: "models/text-embedding-004", displayName: "Embedding", supportedGenerationMethods: ["embedContent"] },
+      ] }));
+    });
+    expect(await googleProvider.listModels({ id: "p", type: "google", name: "g", baseUrl: s.url, apiKey: "k-test" })).toEqual([
+      { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash" },
+    ]);
+    expect(s.calls[0].url).toMatch(/^\/v1\/models\?pageSize=100/);
   });
 });
 

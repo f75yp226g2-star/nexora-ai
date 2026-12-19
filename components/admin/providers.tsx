@@ -89,17 +89,29 @@ function ProviderCard({ provider: p, models, reload }: { provider: Provider; mod
     }
   }
 
-  type TestResult = { ok: boolean; models?: { id: string; name: string }[]; error?: string; detail?: string };
+  type ChatCheck = { ok: boolean; model: string; error?: string; detail?: string };
+  type TestResult = { ok: boolean; models?: { id: string; name: string }[]; error?: string; detail?: string; chat?: ChatCheck | null };
   const test = () =>
     run("test", async () => {
       const r = await api<TestResult>(`/api/admin/providers/${p.id}/models`);
-      if (r.ok) setMsg({ kind: "success", text: t("admin.p.testOk", { count: r.models?.length ?? 0 }) });
-      else setMsg({ kind: "error", text: te(r.error ?? "provider_unreachable") + (r.detail ? ` — ${r.detail}` : "") });
+      if (!r.ok) {
+        setMsg({ kind: "error", text: te(r.error ?? "provider_unreachable") + (r.detail ? ` — ${r.detail}` : "") });
+        return;
+      }
+      const listed = t("admin.p.testOk", { count: r.models?.length ?? 0 });
+      if (r.chat && !r.chat.ok) {
+        setMsg({
+          kind: "error",
+          text: `${listed} ${t("admin.p.testChatFail", { model: r.chat.model })} ${te(r.chat.error ?? "provider_unreachable")}${r.chat.detail ? ` — ${r.chat.detail}` : ""}`,
+        });
+      } else {
+        setMsg({ kind: "success", text: r.chat ? `${listed} ${t("admin.p.testChatOk", { model: r.chat.model })}` : listed });
+      }
     });
 
   const importModels = () =>
     run("import", async () => {
-      const r = await api<TestResult>(`/api/admin/providers/${p.id}/models`);
+      const r = await api<TestResult>(`/api/admin/providers/${p.id}/models?chat=0`);
       if (!r.ok) {
         setMsg({ kind: "error", text: te(r.error ?? "provider_unreachable") + (r.detail ? ` — ${r.detail}` : "") });
         return;

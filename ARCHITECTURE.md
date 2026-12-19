@@ -17,7 +17,7 @@ Next.js 16 App Router (Node runtime)
    │
    ├──► PostgreSQL (row-level security on every table)
    ├──► Encrypted file store (UPLOAD_DIR, AES-256-GCM)
-   ├──► AI providers: Anthropic (official SDK), OpenAI / OpenAI-compatible, Google Gemini (REST + SSE)
+   ├──► AI providers: Anthropic (official SDK), OpenAI / OpenAI-compatible, Google Gemini (official @google/genai SDK, default)
    ├──► Optional: Tavily/Brave search, SMTP, ClamAV, error webhook
 ```
 
@@ -62,11 +62,12 @@ interface ChatProvider {
 |---|---|---|
 | `anthropic.ts` | `@anthropic-ai/sdk` streaming | adaptive thinking (summarized when "Reasoning" is on, effort high/low), native `web_search` server tool with citations, `pause_turn` continuation, prompt caching of the system prompt, server-side refusal fallback per model option, refusal handling |
 | `openai.ts` | fetch + SSE, Chat Completions | OpenAI and any compatible server (base URL); reasoning effort, image input, Images API, moderation API |
-| `google.ts` | fetch + SSE, `streamGenerateContent` | thoughts, Google Search grounding sources, safety blocks → refusal |
+| `google.ts` | official `@google/genai` SDK, `generateContentStream` (Gemini API v1, SSE) | **default provider** (seeded: Gemini 2.5 Flash default, Flash-Lite; free tier); key from `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) or the encrypted DB column; assistant→`model` roles, images as `inlineData`; thoughts, Google Search grounding sources, safety blocks → refusal; 429 `RESOURCE_EXHAUSTED` → `provider_quota_exceeded` (daily/free-tier) or `provider_rate_limited` (per-minute) |
 
 - **Registry** (`registry.ts`): providers/models live in the DB. A model is offered to users only
   if it is enabled **and** its provider is enabled and has a usable key (stored, env, or a
-  keyless OpenAI-compatible server). Keys resolve server-side at call time.
+  keyless OpenAI-compatible server). Keys resolve server-side at call time. The registry never
+  falls back to a different model or provider when one fails; errors reach the user as codes.
 - **Context** (`context.ts`): builds the system prompt (language rule, security rules, user
   instructions, memories, date), fences untrusted content (`<document>`, `<data_file>`,
   `<search_results>`) and neutralizes closing tags, fits history into the model's context window

@@ -12,11 +12,13 @@
     "create-admin": "tsx --conditions=react-server --env-file-if-exists=.env scripts/create-admin.ts",
     "test": "vitest run",
     "test:e2e": "tsx tests/e2e/run.ts",
+    "gemini:check": "tsx --conditions=react-server --env-file-if-exists=.env scripts/gemini-check.ts",
     "test:all": "npm run typecheck && npm test && npm run test:e2e"
   },
   "license": "UNLICENSED",
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
+    "@google/genai": "^3.12.0",
     "docx": "^9.18.0",
     "highlight.js": "^11.13.0",
     "katex": "^0.19.1",

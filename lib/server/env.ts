@@ -20,6 +20,8 @@ const schema = z.object({
   REQUIRE_FILE_SCAN: z.enum(["true", "false"]).default("false"),
   ANTHROPIC_API_KEY: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
+  GEMINI_API_KEY: z.string().optional(),
+  /** Older name for the Gemini key; GEMINI_API_KEY wins when both are set. */
   GOOGLE_API_KEY: z.string().optional(),
   TAVILY_API_KEY: z.string().optional(),
   BRAVE_SEARCH_API_KEY: z.string().optional(),

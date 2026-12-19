@@ -11,6 +11,7 @@
 import assert from "node:assert/strict";
 import { chromium, type APIRequestContext, type Page } from "playwright";
 import { startMockOpenAI } from "./mock-openai";
+import { startMockGemini } from "./mock-gemini";
 
 const BASE = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL;
@@ -49,6 +50,8 @@ async function login(page: Page, email: string, password: string) {
 
 async function main() {
   const mock = await startMockOpenAI(0, "e2e-key");
+  const gmock = await startMockGemini(0, "gemini-e2e-key");
+  let geminiProviderId: string | null = null;
   const browser = await chromium.launch();
   const errors: string[] = [];
   let providerId: string | null = null;
@@ -133,7 +136,58 @@ async function main() {
     assert.equal((await docx.body()).subarray(0, 2).toString(), "PK");
     ok("history persists, rename + search work, Markdown and DOCX export work");
 
-    // --- File upload & document analysis ---
+    // --- Google Gemini (official SDK) through the real chat UI ---
+    const gp = await call(admin.request, "POST", "/api/admin/providers", { type: "google", name: "E2E Gemini", baseUrl: gmock.url, apiKey: "gemini-e2e-key" });
+    geminiProviderId = gp.provider.id;
+    assert.ok(!JSON.stringify(gp).includes("gemini-e2e-key"), "Gemini key must never be returned to the browser");
+    const gList = await call(admin.request, "GET", `/api/admin/providers/${geminiProviderId}/models`);
+    assert.equal(gList.ok, true);
+    assert.deepEqual(gList.models.map((m: { id: string }) => m.id), ["gemini-2.5-flash"]);
+    await call(admin.request, "POST", `/api/admin/providers/${geminiProviderId}/models`, { import: gList.models });
+    const gAll = await call(admin.request, "GET", "/api/admin/providers");
+    const gModel = gAll.models.find((m: { provider_id: string }) => m.provider_id === geminiProviderId);
+    await call(admin.request, "PATCH", `/api/admin/models/${gModel.id}`, { enabled: true });
+    const gTest = await call(admin.request, "GET", `/api/admin/providers/${geminiProviderId}/models`);
+    assert.deepEqual(gTest.chat, { ok: true, model: gModel.display_name }, "Test connection sends a real chat request");
+
+    await page.goto(`${BASE}/chat`);
+    await page.waitForLoadState("networkidle");
+    await page.locator("header select").first().selectOption({ label: `${gModel.display_name} · E2E Gemini` });
+    await box.fill("مرحبا، اسمي سارة");
+    await box.press("Enter");
+    await page.getByText("Gemini: مرحبا، اسمي سارة (turns: 1)").waitFor({ timeout: 15_000 });
+    await page.waitForURL(/\/chat\/[0-9a-f-]{36}/);
+    await box.fill("שלום, מה השם שלי?");
+    await box.press("Enter");
+    await page.getByText("Gemini: שלום, מה השם שלי? (turns: 3)").waitFor({ timeout: 15_000 });
+    const gReq = gmock.requests.filter((r) => r.path.includes("streamGenerateContent")).at(-1)!;
+    assert.equal(gReq.key, "gemini-e2e-key");
+    assert.equal(gReq.path, "/v1/models/gemini-2.5-flash:streamGenerateContent?alt=sse");
+    assert.deepEqual(gReq.body.contents.map((c: { role: string }) => c.role), ["user", "model", "user"]);
+    assert.match(JSON.stringify(gReq.body.contents[0]), /اسمي سارة/);
+    assert.match(JSON.stringify(gReq.body.contents[1]), /Gemini: مرحبا/);
+    assert.ok(gReq.body.systemInstruction, "system prompt sent as systemInstruction");
+    const gConv = page.url().split("/").pop()!;
+    await page.reload();
+    await page.getByText("Gemini: שלום, מה השם שלי? (turns: 3)").waitFor();
+    ok("Gemini (official SDK) streams replies in Arabic and Hebrew, with full conversation history, and history persists");
+
+    const gBefore = gmock.requests.length;
+    await box.fill("QUOTA-TEST please");
+    await box.press("Enter");
+    await page.getByText(/usage limit has been reached/).waitFor({ timeout: 15_000 });
+    const gAfter = gmock.requests.slice(gBefore).filter((r) => r.path.includes("streamGenerateContent"));
+    assert.equal(gAfter.length, 1, "no automatic retry");
+    assert.ok(gAfter.every((r) => r.path.includes("gemini-2.5-flash")), "never switches to another model");
+    assert.equal(mock.requests.filter((r) => JSON.stringify(r.body ?? "").includes("QUOTA-TEST")).length, 0, "never falls back to another provider");
+    const gStored = await call(userCtx.request, "GET", `/api/conversations/${gConv}`);
+    assert.equal(gStored.messages.at(-1).error_code, "provider_quota_exceeded");
+    ok("Gemini free-tier quota exhaustion shows a clear usage-limit message; no retry, no model or provider switch");
+
+    // --- File upload & document analysis (back in the first conversation, on the E2E mock model) ---
+    await page.goto(`${BASE}/chat/${convId}`);
+    await page.waitForLoadState("networkidle");
+    await page.locator("header select").first().selectOption({ label: `${model.display_name} · E2E mock` });
     await page.locator("input[type=file]").setInputFiles({ name: "sales.csv", mimeType: "text/csv", buffer: Buffer.from("region,amount\nnorth,10\nsouth,30\n") });
     // Wait until the upload has finished (the chip gains a remove button); sending is blocked while uploading.
     await page.getByRole("button", { name: /: sales\.csv$/ }).waitFor();
@@ -187,8 +241,10 @@ async function main() {
     console.log(`\nE2E passed (${step} checks).`);
   } finally {
     if (providerId) await call(admin.request, "DELETE", `/api/admin/providers/${providerId}`).catch(() => {});
+    if (geminiProviderId) await call(admin.request, "DELETE", `/api/admin/providers/${geminiProviderId}`).catch(() => {});
     await browser.close();
     await mock.close();
+    await gmock.close();
   }
 }
 

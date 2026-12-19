@@ -5,7 +5,9 @@
 - Node.js ≥ 20.9 (tested on 22)
 - PostgreSQL ≥ 14 (tested on 16)
 - Optional: an SMTP account (email verification / password reset), ClamAV `clamd` (upload scanning)
-- At least one AI provider key: Anthropic, OpenAI, Google Gemini, or any OpenAI-compatible server (Ollama, vLLM, OpenRouter…)
+- An AI provider key. **Google Gemini is the default** and has a free tier: get a key at
+  <https://aistudio.google.com/apikey>. Anthropic, OpenAI, or any OpenAI-compatible server
+  (Ollama, vLLM, OpenRouter…) also work.
 
 ## 1. Install
 
@@ -53,14 +55,60 @@ account promotes it.
 
 ## 4. Connect AI providers
 
-Either set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY` in the server
-environment, **or** sign in as admin → **Admin → AI providers** → *Replace API key*.
-Keys entered in the UI are encrypted with `ENCRYPTION_KEY` and never sent to browsers.
+### Google Gemini (default provider)
+
+Gemini runs through Google's official Gen AI SDK (`@google/genai`). After `npm run db:seed`,
+**Gemini 2.5 Flash** is the default chat model and **Gemini 2.5 Flash-Lite** is also enabled.
+Google offers both on the Gemini API free tier.
+
+**Where to put the key.** Use one of these places. A key entered in Admin wins over the
+environment variable.
+
+| Where you run it | What to do |
+|---|---|
+| Your computer | In `.env`: `GEMINI_API_KEY=your-key`, then restart `npm run dev` / `npm start` |
+| Railway (see DEPLOY.md) | App service → **Variables** → **New variable** → name `GEMINI_API_KEY`, value: your key |
+| Any Docker host | Pass `-e GEMINI_API_KEY=your-key` (or your host's secret/env settings) |
+| In the app | **Admin → AI providers → Google Gemini → Replace API key** (stored encrypted with `ENCRYPTION_KEY`) |
+
+The key stays on the server. It is never sent to browsers or put in frontend code, and the
+admin screens only show whether a key is set and its last 4 characters. `GOOGLE_API_KEY` is
+accepted as an older name; `GEMINI_API_KEY` wins if both are set.
+
+**Check it works.**
+- In the app: **Admin → AI providers → Google Gemini → Test connection**. This lists your
+  models and sends one short real chat message to the default Gemini model. It shows
+  "A test message to Gemini 2.5 Flash was answered" or the exact error.
+- From a terminal: `npm run gemini:check`. It holds a real streamed, multi-turn conversation
+  (English, Arabic, Hebrew, French, Spanish), checks that earlier turns are remembered, and
+  exits non-zero on failure. It makes about 6 small requests.
+
+**Free tier and limits.**
+- NEXORA never switches a chat to another model or provider on its own. If Gemini fails, the
+  chat shows the error, and the user or admin decides what to do.
+- When the free-tier limit is reached (Google returns HTTP 429 `RESOURCE_EXHAUSTED`), users see
+  a translated message:
+  - *Daily limit reached:* "The AI provider's usage limit has been reached… the limit resets
+    automatically."
+  - *Per-minute limit:* "rate limited, try again shortly."
+  - The admin error log records Google's retry delay.
+- Whether a key is billed is decided in Google's console, not here. A key from a Google
+  project **without billing** stays on the free tier. To keep it that way, don't link a
+  billing account to that project. Free-tier models and limits change over time; see
+  <https://ai.google.dev/gemini-api/docs/rate-limits>.
+- To use another Gemini model: **Import models from provider**, enable it, and **Make default**.
+
+### Other providers
+
+Set `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` in the server environment, **or** sign in as admin →
+**Admin → AI providers** → *Replace API key*. Keys entered in the UI are encrypted with
+`ENCRYPTION_KEY` and never sent to browsers.
 
 Then, per provider:
 
-1. **Test connection** — a live call that lists the models your key can use. If it fails,
-   the exact provider error is shown (bad key, unreachable, rate limited…).
+1. **Test connection** — a live call that lists the models your key can use, then sends one
+   short chat message to the provider's default enabled model. If either fails, the exact
+   provider error is shown (bad key, unreachable, rate limited, usage limit reached…).
 2. **Import models from provider** (OpenAI / Google / OpenAI-compatible) — imported models
    start *disabled*; enable the ones you want and set prices (USD per million tokens) so the
    usage dashboard can estimate cost. Claude models are pre-seeded with current prices.
@@ -165,7 +213,16 @@ E2E_BASE_URL=http://localhost:3000 E2E_ADMIN_EMAIL=you@example.com E2E_ADMIN_PAS
 
 The e2e run starts a local OpenAI-compatible **test server** (tests/e2e/mock-openai.ts),
 connects it as a provider through the admin API, and drives the browser through
-registration, chat streaming, uploads, export, RTL, isolation and account deletion. It deletes
+registration, chat streaming, uploads, export, RTL, isolation and account deletion. It also
+starts a local server that speaks the Gemini API protocol (tests/e2e/mock-gemini.ts),
+connects it as a *Google Gemini* provider, and checks the following through the official SDK
+code path:
+- streamed Arabic and Hebrew chat;
+- that the full conversation history is sent;
+- the free-tier usage-limit message;
+- that nothing retries or switches model.
+
+For a check against the real Gemini API, use `npm run gemini:check` (above). It deletes
 the provider and the test user afterwards. The test server exists only in the test suite.
 The admin account used must not have 2FA enabled.
 

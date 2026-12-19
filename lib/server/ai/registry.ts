@@ -10,7 +10,7 @@ import { googleProvider } from "./google";
 export const ENV_KEY_NAMES: Record<ProviderType, string | null> = {
   anthropic: "ANTHROPIC_API_KEY",
   openai: "OPENAI_API_KEY",
-  google: "GOOGLE_API_KEY",
+  google: "GEMINI_API_KEY",
   openai_compatible: null,
 };
 
@@ -26,10 +26,22 @@ export type ProviderRow = {
 
 export type KeyStatus = { source: "stored" | "env" | "none" | "not_required"; envName: string | null; hint: string | null };
 
+/** Server-side env key for a provider type (Gemini also accepts the older GOOGLE_API_KEY). */
+function envKey(type: ProviderType): { name: string | null; value: string | null } {
+  const e = env();
+  if (type === "google") {
+    if (e.GEMINI_API_KEY) return { name: "GEMINI_API_KEY", value: e.GEMINI_API_KEY };
+    if (e.GOOGLE_API_KEY) return { name: "GOOGLE_API_KEY", value: e.GOOGLE_API_KEY };
+    return { name: "GEMINI_API_KEY", value: null };
+  }
+  const name = ENV_KEY_NAMES[type];
+  return { name, value: name ? ((e[name as "ANTHROPIC_API_KEY"] as string | undefined) ?? null) : null };
+}
+
 export function keyStatus(p: ProviderRow): KeyStatus {
-  const envName = ENV_KEY_NAMES[p.type];
+  const { name: envName, value } = envKey(p.type);
   if (p.api_key_enc) return { source: "stored", envName, hint: p.api_key_hint };
-  if (envName && env()[envName as "ANTHROPIC_API_KEY"]) return { source: "env", envName, hint: null };
+  if (envName && value) return { source: "env", envName, hint: null };
   // Self-hosted OpenAI-compatible servers (e.g. local Ollama) may not need a key.
   if (p.type === "openai_compatible" && p.base_url) return { source: "not_required", envName: null, hint: null };
   return { source: "none", envName, hint: null };
@@ -40,10 +52,9 @@ export function isUsable(p: ProviderRow): boolean {
 }
 
 export function toProviderConfig(p: ProviderRow): ProviderConfig {
-  const envName = ENV_KEY_NAMES[p.type];
   let apiKey: string | null = null;
   if (p.api_key_enc) apiKey = decryptString(p.api_key_enc);
-  else if (envName) apiKey = (env()[envName as "ANTHROPIC_API_KEY"] as string | undefined) ?? null;
+  else apiKey = envKey(p.type).value;
   return { id: p.id, type: p.type, name: p.name, baseUrl: p.base_url, apiKey };
 }
 

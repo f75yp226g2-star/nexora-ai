@@ -21,5 +21,8 @@ npm run create-admin -- you@example.com
 npm run dev
 ```
 
-Then sign in as the admin and add an API key under **Admin → AI providers**. Until a provider
-has a working key, the app says so instead of pretending a model is connected.
+Put your Google Gemini key (free at https://aistudio.google.com/apikey) in `.env` as
+`GEMINI_API_KEY=…`. Gemini 2.5 Flash is the default model. Or sign in as the admin and add any
+provider's key under **Admin → AI providers**. `npm run gemini:check` verifies a real
+conversation. Until a provider has a working key, the app says so instead of pretending a model
+is connected.

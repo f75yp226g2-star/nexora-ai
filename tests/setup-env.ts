@@ -11,4 +11,4 @@ env.MIGRATION_DATABASE_URL = env.TEST_MIGRATION_DATABASE_URL ?? "postgres://nexo
 env.APP_DB_ROLE ??= "nexora_app";
 env.ENCRYPTION_KEY ??= crypto.randomBytes(32).toString("base64");
 env.UPLOAD_DIR = `/tmp/nexora-test-uploads-${process.pid}`;
-for (const k of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GOOGLE_API_KEY", "TAVILY_API_KEY", "BRAVE_SEARCH_API_KEY", "SMTP_URL", "CLAMAV_HOST"]) delete env[k];
+for (const k of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY", "TAVILY_API_KEY", "BRAVE_SEARCH_API_KEY", "SMTP_URL", "CLAMAV_HOST"]) delete env[k];
