@@ -1,0 +1,264 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+/* Theme tokens. data-theme="system" follows the OS; "dark"/"light" force a theme. */
+:root {
+  --bg: #f7f7fb;
+  --bg-elev: #ffffff;
+  --bg-soft: #eef0f6;
+  --bg-hover: #e6e8f1;
+  --fg: #12141c;
+  --fg-muted: #5b6275;
+  --fg-subtle: #8a90a2;
+  --border: #dde0ea;
+  --accent: #6d4cff;
+  --accent-2: #0891b2;
+  --accent-fg: #ffffff;
+  --danger: #dc2626;
+  --success: #059669;
+  --warning: #b45309;
+  --code-bg: #f1f3f9;
+  --shadow: 0 8px 30px rgba(20, 20, 40, 0.08);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0a0c11;
+  --bg-elev: #12151d;
+  --bg-soft: #171b25;
+  --bg-hover: #1f2430;
+  --fg: #e8eaf0;
+  --fg-muted: #a3a9b8;
+  --fg-subtle: #6f7687;
+  --border: #252a36;
+  --accent: #8b6cff;
+  --accent-2: #22d3ee;
+  --accent-fg: #ffffff;
+  --danger: #f87171;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --code-bg: #0e1118;
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --bg: #0a0c11;
+    --bg-elev: #12151d;
+    --bg-soft: #171b25;
+    --bg-hover: #1f2430;
+    --fg: #e8eaf0;
+    --fg-muted: #a3a9b8;
+    --fg-subtle: #6f7687;
+    --border: #252a36;
+    --accent: #8b6cff;
+    --accent-2: #22d3ee;
+    --accent-fg: #ffffff;
+    --danger: #f87171;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --code-bg: #0e1118;
+    --shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-elev: var(--bg-elev);
+  --color-soft: var(--bg-soft);
+  --color-hover: var(--bg-hover);
+  --color-fg: var(--fg);
+  --color-muted: var(--fg-muted);
+  --color-subtle: var(--fg-subtle);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+  --color-accent2: var(--accent-2);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", "Noto Sans Hebrew",
+    "Noto Sans CJK SC", "Noto Sans Devanagari", Tahoma, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+}
+
+/* Component classes live in the components layer so Tailwind utilities (e.g. md:hidden, p-0) override them. */
+@layer components {
+.brand-gradient {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+
+.brand-text {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.card {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.input {
+  width: 100%;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+  color: var(--fg);
+}
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 10px;
+  padding: 0.55rem 0.95rem;
+  font-weight: 500;
+  font-size: 0.9rem;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--fg);
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+  cursor: pointer;
+}
+.btn:hover {
+  background: var(--bg-hover);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, var(--accent-2)));
+  border-color: transparent;
+  color: var(--accent-fg);
+}
+.btn-primary:hover {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 90%, #000), color-mix(in srgb, var(--accent) 60%, var(--accent-2)));
+}
+.btn-danger {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
+}
+.btn-ghost {
+  border-color: transparent;
+  background: transparent;
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 9px;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+.icon-btn[aria-pressed="true"] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* Markdown */
+}
+
+.prose-nx {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.prose-nx > * + * {
+  margin-top: 0.75em;
+}
+.prose-nx h1 { font-size: 1.45em; font-weight: 700; margin-top: 1.1em; }
+.prose-nx h2 { font-size: 1.25em; font-weight: 700; margin-top: 1em; }
+.prose-nx h3 { font-size: 1.1em; font-weight: 600; margin-top: 0.9em; }
+.prose-nx ul { list-style: disc; padding-inline-start: 1.4em; }
+.prose-nx ol { list-style: decimal; padding-inline-start: 1.4em; }
+.prose-nx li + li { margin-top: 0.25em; }
+.prose-nx a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.prose-nx blockquote { border-inline-start: 3px solid var(--border); padding-inline-start: 0.9em; color: var(--fg-muted); }
+.prose-nx table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; }
+.prose-nx th, .prose-nx td { border: 1px solid var(--border); padding: 0.4em 0.7em; text-align: start; }
+.prose-nx th { background: var(--bg-soft); }
+.prose-nx hr { border-color: var(--border); }
+.prose-nx :not(pre) > code {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  padding: 0.1em 0.35em;
+  border-radius: 6px;
+  font-size: 0.88em;
+}
+.prose-nx pre {
+  direction: ltr;
+  text-align: left;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow-x: auto;
+  font-size: 0.86em;
+  line-height: 1.55;
+}
+.prose-nx pre code { display: block; padding: 0.9em 1em; font-family: var(--font-mono); }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.2em 0; direction: ltr; }
+
+/* Syntax highlighting (highlight.js classes), theme-aware */
+.hljs-comment, .hljs-quote { color: var(--fg-subtle); font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-type { color: #c678dd; }
+.hljs-string, .hljs-attr, .hljs-template-tag, .hljs-addition { color: #3fae6a; }
+.hljs-number, .hljs-literal, .hljs-symbol { color: #d19a66; }
+.hljs-title, .hljs-section, .hljs-function .hljs-title { color: #4f9cf2; }
+.hljs-variable, .hljs-params, .hljs-property { color: #e06c75; }
+.hljs-meta, .hljs-deletion { color: #e5a54b; }
+
+.typing-cursor::after {
+  content: "▍";
+  animation: blink 1s steps(2) infinite;
+  color: var(--accent);
+  margin-inline-start: 2px;
+}
+@keyframes blink { to { visibility: hidden; } }
+
+.scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; color: #000; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

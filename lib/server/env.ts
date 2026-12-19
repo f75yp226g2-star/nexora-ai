@@ -1,0 +1,53 @@
+import "server-only";
+import { z } from "zod";
+
+/**
+ * Server-side configuration. Every secret is read from environment variables
+ * on the server only; nothing here is ever sent to the browser.
+ */
+const schema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  APP_URL: z.string().url().default("http://localhost:3000"),
+  DATABASE_URL: z.string().min(1),
+  ENCRYPTION_KEY: z.string().min(1),
+  SESSION_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  REQUIRE_EMAIL_VERIFICATION: z.enum(["true", "false"]).default("true"),
+  SMTP_URL: z.string().optional(),
+  EMAIL_FROM: z.string().default("NEXORA AI <no-reply@localhost>"),
+  UPLOAD_DIR: z.string().default("./storage/uploads"),
+  CLAMAV_HOST: z.string().optional(),
+  CLAMAV_PORT: z.coerce.number().int().default(3310),
+  REQUIRE_FILE_SCAN: z.enum(["true", "false"]).default("false"),
+  ANTHROPIC_API_KEY: z.string().optional(),
+  OPENAI_API_KEY: z.string().optional(),
+  GOOGLE_API_KEY: z.string().optional(),
+  TAVILY_API_KEY: z.string().optional(),
+  BRAVE_SEARCH_API_KEY: z.string().optional(),
+  ERROR_WEBHOOK_URL: z.string().url().optional(),
+  TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+});
+
+export type Env = z.infer<typeof schema>;
+
+let cached: Env | null = null;
+
+export function env(): Env {
+  if (cached) return cached;
+  const parsed = schema.safeParse(
+    Object.fromEntries(Object.entries(process.env).map(([k, v]) => [k, v === "" ? undefined : v])),
+  );
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+    throw new Error(`Invalid server configuration: ${issues}. See SETUP.md.`);
+  }
+  cached = parsed.data;
+  return cached;
+}
+
+/** Test helper: forget cached env so tests can change process.env. */
+export function resetEnvCache() {
+  cached = null;
+}
+
+export const isProd = () => env().NODE_ENV === "production";
+export const smtpConfigured = () => Boolean(env().SMTP_URL);

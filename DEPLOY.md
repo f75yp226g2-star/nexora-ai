@@ -1,0 +1,99 @@
+# Put NEXORA AI online (step by step)
+
+This guide uses **Railway** (railway.com). It builds the app from GitHub, runs the database
+for you, and gives you an `https://…` address you can open on your phone. Everything is done
+in the browser; you never use a terminal.
+
+> **Cost:** Railway is a paid service. New accounts get trial credit, and after that it needs a
+> plan. Check railway.com/pricing for current prices before you start.
+
+You need:
+- a GitHub account, with this project in a repository;
+- an API key from at least one AI provider (Anthropic, OpenAI or Google), so the assistant can
+  answer. You add it at the end, inside the website.
+
+---
+
+## 1. Create the project
+
+1. Go to **railway.com** and sign in with **GitHub**.
+2. Click **New Project** → **Deploy from GitHub repo**, and pick your NEXORA AI repository.
+   (If it isn't listed, click the button that lets Railway access your repositories.)
+3. Railway finds the `Dockerfile` and starts building. **The first build fails or keeps
+   restarting. That is expected**, because the settings in step 3 are still missing.
+
+## 2. Add the database
+
+1. In the same project, click **+ Create** (or **New**) → **Database** → **PostgreSQL**.
+2. Wait until it shows as running. Its name is usually **Postgres**.
+
+## 3. Enter the settings (Variables)
+
+Click your **app** box (not Postgres), open the **Variables** tab, and add these three:
+
+| Name | Value |
+|---|---|
+| `MIGRATION_DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (type it exactly like this; it links the database) |
+| `NEXORA_ADMIN_EMAIL` | your email address (this becomes the admin account) |
+| `NEXORA_ADMIN_PASSWORD` | a password you choose: at least 10 characters, with letters and numbers |
+
+If your database box has a different name than `Postgres`, use that name instead, e.g.
+`${{MyDB.DATABASE_URL}}`.
+
+## 4. Add storage (keeps your files and keys safe across updates)
+
+1. On the app box, open the **⋮ / right-click menu** (or press `Ctrl/⌘ + K` and type "volume")
+   and choose **Attach volume**.
+2. Set the **mount path** to: `/app/storage`
+
+> ⚠️ This volume holds the app's encryption key, uploaded files and settings. Without it, every
+> update would create a new key, and stored AI keys and uploads would stop working. Don't
+> delete it.
+
+## 5. Get your web address
+
+1. App box → **Settings** → **Networking** → **Generate Domain**. If it asks for a port,
+   enter **3000**.
+2. Copy the address it shows (something like `nexora-production-1234.up.railway.app`).
+3. Go back to **Variables** and add one more:
+
+| Name | Value |
+|---|---|
+| `APP_URL` | `https://` + the address you copied, e.g. `https://nexora-production-1234.up.railway.app` |
+
+## 6. Deploy and open it
+
+1. Railway redeploys on its own after you change variables. If it doesn't, click **Deploy**.
+2. Wait until the deployment shows **Active / Success**. In **Deploy Logs**, the last lines
+   should include `[start] starting server`.
+3. Open your `https://…` address **on your phone** and sign in with the email and password from
+   step 3.
+4. Optional: in your phone's browser menu, choose **Add to Home Screen** to get an app icon.
+
+## 7. Connect an AI model
+
+1. In the website, open **Admin** (top menu) → **AI providers**.
+2. On Anthropic, OpenAI or Google Gemini, click **Replace API key** and paste your key.
+3. Click **Test connection**. You should see "Connected".
+4. Make sure at least one model is switched **on**. Go back to the chat and send a message.
+
+Done. Every time you push changes to GitHub, Railway rebuilds and updates the site on its own.
+
+---
+
+## Good to know
+
+- **Other people signing up:** no email server is configured, so new users can't verify their
+  email themselves. Verify them in **Admin → Users** ("Mark email verified"). To send real
+  emails, add a variable `SMTP_URL` (from an email service such as Postmark, Resend or
+  Mailgun) and `EMAIL_FROM`.
+- **To stop new sign-ups:** Admin → Platform settings → turn off "Allow new registrations".
+- **Changing the admin password later:** use Settings → Security inside the website. Changing
+  `NEXORA_ADMIN_PASSWORD` afterwards has no effect, because the admin already exists.
+- **If the site shows an error:** open the app box → **Deploy Logs**. Lines starting with
+  `[start]` show each startup step. Missing variables are named there.
+- **Optional extras:** `TAVILY_API_KEY` or `BRAVE_SEARCH_API_KEY` for web search with sources;
+  `CLAMAV_HOST` for virus scanning of uploads. See SETUP.md.
+- **Another host?** The `Dockerfile` works on any Docker host (Render, Fly.io, a VPS). Give it a
+  PostgreSQL connection string in `MIGRATION_DATABASE_URL`, the same variables as above,
+  persistent storage mounted at `/app/storage`, and port 3000.

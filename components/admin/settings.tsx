@@ -1,0 +1,149 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useI18n } from "@/components/i18n-provider";
+import { Alert, Field, Toggle } from "@/components/ui";
+import { api } from "@/lib/client/api";
+import type { DictKey } from "@/lib/i18n";
+import { Loadable, PageTitle, useAdminData } from "./shell";
+
+type Settings = {
+  features: Record<"registration_open" | "web_search" | "image_generation" | "file_upload" | "voice" | "memory", boolean>;
+  limits: Record<"default_daily_tokens" | "requests_per_minute" | "daily_image_generations" | "max_upload_mb" | "max_files_per_message", number>;
+  moderation: { blocked_terms: string[]; provider_moderation: boolean };
+  search: { provider: "auto" | "tavily" | "brave" | "native"; max_results: number };
+};
+
+const LIMIT_BOUNDS: Record<keyof Settings["limits"], [number, number]> = {
+  default_daily_tokens: [0, 1_000_000_000],
+  requests_per_minute: [1, 10_000],
+  daily_image_generations: [0, 10_000],
+  max_upload_mb: [1, 100],
+  max_files_per_message: [1, 20],
+};
+
+export function AdminSettings() {
+  const { t, te } = useI18n();
+  const { data, error, loading } = useAdminData<{ settings: Settings; searchBackends: string[] }>("/api/admin/settings");
+  const [s, setS] = useState<Settings | null>(null);
+  const [terms, setTerms] = useState("");
+  const [msg, setMsg] = useState<{ kind: "error" | "success"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (data) {
+      setS(data.settings);
+      setTerms(data.settings.moderation.blocked_terms.join("\n"));
+    }
+  }, [data]);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!s) return;
+    setBusy(true);
+    setMsg(null);
+    const payload: Settings = {
+      ...s,
+      moderation: { ...s.moderation, blocked_terms: terms.split("\n").map((x) => x.trim()).filter(Boolean) },
+    };
+    try {
+      const r = await api<{ settings: Settings }>("/api/admin/settings", { method: "PUT", json: payload });
+      setS(r.settings);
+      setTerms(r.settings.moderation.blocked_terms.join("\n"));
+      setMsg({ kind: "success", text: t("common.saved") });
+    } catch (e2) {
+      setMsg({ kind: "error", text: te(e2) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const backends = data?.searchBackends ?? [];
+  return (
+    <>
+      <PageTitle>{t("admin.settings")}</PageTitle>
+      <Loadable loading={loading} error={error} hasData={!!s}>
+        {s && (
+          <form onSubmit={save} className="space-y-6">
+            <section className="card p-5 space-y-3">
+              <h3 className="font-semibold">{t("admin.s.features")}</h3>
+              {(Object.keys(s.features) as (keyof Settings["features"])[]).map((k) => (
+                <Toggle
+                  key={k}
+                  checked={s.features[k]}
+                  label={t(`admin.s.f.${k}` as DictKey)}
+                  onChange={(v) => setS({ ...s, features: { ...s.features, [k]: v } })}
+                />
+              ))}
+            </section>
+
+            <section className="card p-5 space-y-3">
+              <h3 className="font-semibold">{t("admin.s.limits")}</h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {(Object.keys(s.limits) as (keyof Settings["limits"])[]).map((k) => (
+                  <Field key={k} label={t(`admin.s.l.${k}` as DictKey)}>
+                    <input
+                      className="input"
+                      type="number"
+                      required
+                      min={LIMIT_BOUNDS[k][0]}
+                      max={LIMIT_BOUNDS[k][1]}
+                      step={1}
+                      value={s.limits[k]}
+                      onChange={(e) => setS({ ...s, limits: { ...s.limits, [k]: Number(e.target.value) } })}
+                    />
+                  </Field>
+                ))}
+              </div>
+            </section>
+
+            <section className="card p-5 space-y-3">
+              <h3 className="font-semibold">{t("admin.s.moderation")}</h3>
+              <Field label={t("admin.s.blockedTerms")} hint={t("admin.s.blockedTermsHelp")}>
+                <textarea className="input min-h-28 font-mono text-sm" value={terms} onChange={(e) => setTerms(e.target.value)} />
+              </Field>
+              <Toggle
+                checked={s.moderation.provider_moderation}
+                label={t("admin.s.providerModeration")}
+                description={t("admin.s.providerModerationHelp")}
+                onChange={(v) => setS({ ...s, moderation: { ...s.moderation, provider_moderation: v } })}
+              />
+            </section>
+
+            <section className="card p-5 space-y-3">
+              <h3 className="font-semibold">{t("admin.s.search")}</h3>
+              <Alert kind={backends.length ? "info" : "warning"}>
+                {backends.length ? t("admin.s.searchConfigured", { list: backends.join(", ") }) : t("admin.s.searchNone")}
+              </Alert>
+              <p className="text-sm text-muted">{t("admin.s.searchKeys")}</p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t("admin.s.searchProvider")}>
+                  <select className="input" value={s.search.provider} onChange={(e) => setS({ ...s, search: { ...s.search, provider: e.target.value as Settings["search"]["provider"] } })}>
+                    <option value="auto">{t("admin.s.searchAuto")}</option>
+                    <option value="native">{t("admin.s.searchNative")}</option>
+                    <option value="tavily">Tavily</option>
+                    <option value="brave">Brave Search</option>
+                  </select>
+                </Field>
+                <Field label={t("admin.s.maxResults")}>
+                  <input
+                    className="input"
+                    type="number"
+                    min={1}
+                    max={10}
+                    required
+                    value={s.search.max_results}
+                    onChange={(e) => setS({ ...s, search: { ...s.search, max_results: Number(e.target.value) } })}
+                  />
+                </Field>
+              </div>
+            </section>
+
+            {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+            <button className="btn btn-primary" disabled={busy}>{t("common.save")}</button>
+          </form>
+        )}
+      </Loadable>
+    </>
+  );
+}

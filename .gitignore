@@ -1,0 +1,9 @@
+node_modules
+.next
+.env
+.env.local
+storage/
+coverage/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
