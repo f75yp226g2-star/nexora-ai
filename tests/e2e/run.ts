@@ -491,6 +491,13 @@ async function main() {
     await vp.waitForTimeout(600); // noise calibration
     const vBefore = mock.requests.length;
     const gvBefore = gmock.requests.length;
+    // Remember whether "Preparing voice…" was shown while the speech was being made.
+    await vp.evaluate((sel) => {
+      const el = document.querySelector(sel)!;
+      new MutationObserver(() => {
+        if (el.getAttribute("data-preparing") === "true") (window as unknown as { __prep: boolean }).__prep = true;
+      }).observe(el, { attributes: true, attributeFilter: ["data-preparing"] });
+    }, VM);
     await vp.evaluate(() => (window as unknown as { __talk: (on: boolean) => void }).__talk(true));
     await waitAttr(vp, VM, "data-level", /^(0\.[1-9]|1)/, 3000); // orb follows the real input level
     await vp.waitForTimeout(1200);
@@ -505,19 +512,34 @@ async function main() {
     assert.match(vChat!.messages.find((m) => m.role === "system")!.content, /Voice mode[\s\S]*Speak English/, "concise spoken-style instructions");
     await vp.waitForURL(/\/chat\/[0-9a-f-]{36}/);
     await waitAttr(vp, VM, "data-playing", /^[1-9]/, 15_000); // the AI voice is playing
+    assert.equal(await vp.locator(VM).getAttribute("data-output"), "server", "the reply is played with the AI voice, not the device's");
+    assert.ok(await vp.evaluate(() => (window as unknown as { __prep?: boolean }).__prep), "a 'Preparing voice' status was shown while the speech was made");
     const ttsReqs = gmock.requests.slice(gvBefore).filter((r) => /tts:generateContent/.test(r.path));
     assert.equal(ttsReqs.length, 1, "one speech request per reply (the free tier allows few per minute)");
     assert.match(ttsReqs[0].path, /gemini-2\.5-flash-preview-tts/, "a Flash TTS model, never the paid-only Pro one");
     assert.match(JSON.stringify(ttsReqs[0].body), /Echo: voice transcript ok/);
     assert.equal(ttsReqs[0].body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Kore");
     await waitAttr(vp, VM, "data-state", "listening", 20_000); // back to listening after the reply is spoken
+    // The speech model answers without audio: one retry, then a clear warning with a reference, and the text stays.
+    gmock.ttsNoAudio = true;
+    const gnBefore = gmock.requests.length;
+    await vp.waitForTimeout(400);
+    await vp.evaluate(() => (window as unknown as { __talk: (on: boolean) => void }).__talk(true));
+    await vp.waitForTimeout(1100);
+    await vp.evaluate(() => (window as unknown as { __talk: (on: boolean) => void }).__talk(false));
+    await waitAttr(vp, "[data-testid=voice-warning]", "data-code", "tts_no_audio", 15_000);
+    assert.match((await vp.getByTestId("voice-warning").textContent())!, /\(ref [A-Z0-9]{6,}\)/, "the warning names the logged error");
+    assert.equal(gmock.requests.slice(gnBefore).filter((r) => /tts:generateContent/.test(r.path)).length, 2, "one retry, no more");
+    await waitAttr(vp, VM, "data-state", "listening", 20_000);
+    gmock.ttsNoAudio = false;
     // Free-tier speech quota used up: clear warning, the device voice takes over, the chat goes on.
     gmock.ttsQuota = true;
     await vp.waitForTimeout(400);
     await vp.evaluate(() => (window as unknown as { __talk: (on: boolean) => void }).__talk(true));
     await vp.waitForTimeout(1100);
     await vp.evaluate(() => (window as unknown as { __talk: (on: boolean) => void }).__talk(false));
-    await vp.getByTestId("voice-warning").getByText(/usage limit has been reached[\s\S]*device's voice is used/).waitFor({ timeout: 15_000 });
+    await vp.getByTestId("voice-warning").getByText(/usage limit has been reached/).waitFor({ timeout: 15_000 });
+    assert.match((await vp.getByTestId("voice-warning").textContent())!, /\(ref [A-Z0-9]{6,}\)/);
     await waitAttr(vp, VM, "data-state", "listening", 20_000);
     assert.equal((await call(userCtx.request, "GET", "/api/voice/config")).tts, "browser", "no failing speech request on every turn while the quota is out");
     gmock.ttsQuota = false;

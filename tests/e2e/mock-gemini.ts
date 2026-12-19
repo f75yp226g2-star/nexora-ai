@@ -16,6 +16,8 @@ export interface GeminiMock {
   requests: { path: string; body: any; key: string | undefined }[]; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** Make speech requests fail with the free tier's quota error. */
   ttsQuota: boolean;
+  /** Make speech requests answer with text and no audio (seen on the real API now and then). */
+  ttsNoAudio: boolean;
   close(): Promise<void>;
 }
 
@@ -24,7 +26,7 @@ export const TINY_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 
 export function startMockGemini(port = 0, apiKey = "gemini-test-key"): Promise<GeminiMock> {
   const requests: GeminiMock["requests"] = [];
-  const mock = { ttsQuota: false };
+  const mock = { ttsQuota: false, ttsNoAudio: false };
   const json = (res: http.ServerResponse, status: number, body: unknown) => {
     res.writeHead(status, { "content-type": "application/json" });
     res.end(JSON.stringify(body));
@@ -83,6 +85,10 @@ export function startMockGemini(port = 0, apiKey = "gemini-test-key"): Promise<G
           json(res, 429, { error: { code: 429, status: "RESOURCE_EXHAUSTED", message: "Quota exceeded for metric: generate_content_free_tier_requests" } });
           return;
         }
+        if (mock.ttsNoAudio) {
+          json(res, 200, { candidates: [{ content: { role: "model", parts: [{ text: "I can only reply in text." }] }, finishReason: "OTHER" }] });
+          return;
+        }
         const cfg = body?.generationConfig ?? {};
         if (!(cfg.responseModalities ?? []).includes("AUDIO") || !cfg.speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName) {
           json(res, 400, { error: { code: 400, status: "INVALID_ARGUMENT", message: "TTS needs responseModalities AUDIO and a voice" } });
@@ -91,7 +97,8 @@ export function startMockGemini(port = 0, apiKey = "gemini-test-key"): Promise<G
         const n = 24000 * 1.2;
         const pcm = Buffer.alloc(n * 2);
         for (let i = 0; i < n; i++) pcm.writeInt16LE(Math.round(Math.sin((2 * Math.PI * 300 * i) / 24000) * 9000), i * 2);
-        json(res, 200, { candidates: [{ content: { role: "model", parts: [{ inlineData: { mimeType: "audio/L16;codec=pcm;rate=24000", data: pcm.toString("base64") } }] }, finishReason: "STOP" }] });
+        // Real speech takes a moment to make: answer after 300 ms.
+        setTimeout(() => json(res, 200, { candidates: [{ content: { role: "model", parts: [{ inlineData: { mimeType: "audio/L16;codec=pcm;rate=24000", data: pcm.toString("base64") } }] }, finishReason: "STOP" }] }), 300);
         return;
       }
       // Image models: non-streaming generateContent returning the picture as inline data.

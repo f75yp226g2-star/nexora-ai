@@ -5,7 +5,7 @@ import { getSettings } from "@/lib/server/settings";
 import { beginChatTurn, chatInputSchema, type ChatEvent } from "@/lib/server/chat-turn";
 import { formModelId, readAudio, transcribe } from "@/lib/server/ai/transcribe";
 import { serverTts, synthesize } from "@/lib/server/voice";
-import { captureError } from "@/lib/server/log";
+import { captureError, log } from "@/lib/server/log";
 import { ProviderError } from "@/lib/server/ai/types";
 import { SentenceSplitter } from "@/lib/voice-text";
 import type { VoiceEvent } from "@/lib/voice-events";
@@ -72,6 +72,7 @@ export const POST = route({ auth: "user" }, async ({ req, session }) => {
       const speak = (sentence: string) => {
         const n = seq++;
         if (!ttsKind || ttsFailed) return void (chain = chain.then(() => send({ t: "say", seq: n, text: sentence })));
+        if (ttsKind === "gemini") send({ t: "speech", status: "preparing" });
         // Synthesis starts immediately; results are sent in order.
         const audioP = synthesize(sentence, lang, voice, ttsAbort.signal).then((a) => a, (e: unknown) => e as Error);
         chain = chain.then(async () => {
@@ -80,14 +81,16 @@ export const POST = route({ auth: "user" }, async ({ req, session }) => {
             if (ttsAbort.signal.aborted) return;
             if (!ttsFailed) {
               ttsFailed = true;
-              const code = a instanceof ProviderError ? a.code : a instanceof AppError ? a.code : "tts_failed";
-              if (!(a instanceof ProviderError) || code === "provider_bad_request") await captureError("tts", a, {});
-              send({ t: "tts_error", code });
+              const code = a instanceof ProviderError || a instanceof AppError ? a.code : "tts_failed";
+              // Every speech failure is logged with the provider's exact reason and a ref the user sees.
+              const ref = await captureError("tts", a, { code, ttsKind, lang, chars: sentence.length });
+              send({ t: "tts_error", code, ref });
             }
             send({ t: "say", seq: n, text: sentence }); // the browser speaks it instead
             return;
           }
-          send({ t: "audio", seq: n, mime: a.mime, data: a.data.toString("base64") });
+          log("info", "tts ok", { model: a.model, bytes: a.data.length, chars: sentence.length });
+          send({ t: "audio", seq: n, mime: a.mime, data: a.data.toString("base64"), text: sentence });
         });
       };
 

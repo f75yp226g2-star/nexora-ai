@@ -72,7 +72,9 @@ export class ProviderError extends Error {
       | "provider_not_configured"
       | "image_blocked"
       | "image_no_output"
-      | "transcription_unsupported",
+      | "transcription_unsupported"
+      | "tts_timeout"
+      | "tts_no_audio",
     public detail = "",
   ) {
     super(`${code}${detail ? `: ${detail}` : ""}`);

@@ -23,6 +23,15 @@ secret_from_file() { # $1 = file name; prints a stored or newly generated 64-hex
 }
 
 if [ -z "$ENCRYPTION_KEY" ]; then ENCRYPTION_KEY="$(secret_from_file .encryption-key)"; export ENCRYPTION_KEY; fi
+# Validate the key before anything uses it. An unusable ENCRYPTION_KEY variable (wrong length,
+# not hex/base64) can never have encrypted anything, so ignoring it loses no data: the key kept
+# in the volume is used instead and uploads work. The log says exactly what was wrong.
+if ! ./node_modules/.bin/tsx scripts/check-encryption-key.ts; then
+  echo "[start] ERROR: the ENCRYPTION_KEY variable above is ignored; using the key stored in $STORE/.encryption-key instead." >&2
+  echo "[start]        Fix it in Railway → Variables (or delete the variable) to silence this message." >&2
+  ENCRYPTION_KEY="$(secret_from_file .encryption-key)"; export ENCRYPTION_KEY
+  ./node_modules/.bin/tsx scripts/check-encryption-key.ts || { echo "[start] FATAL: no usable encryption key" >&2; exit 1; }
+fi
 if [ -z "$APP_DB_PASSWORD" ]; then APP_DB_PASSWORD="$(secret_from_file .app-db-password)"; export APP_DB_PASSWORD; fi
 export APP_DB_ROLE="${APP_DB_ROLE:-nexora_app}"
 

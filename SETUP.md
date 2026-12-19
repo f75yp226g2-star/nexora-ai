@@ -17,6 +17,14 @@ cp .env.example .env
 openssl rand -base64 32   # paste into ENCRYPTION_KEY
 ```
 
+`ENCRYPTION_KEY` must be 32 random bytes as base64 (44 characters ending in `=`) or hex (64
+characters). Quotes, whitespace, a `base64:`/`hex:` prefix and URL-safe base64 are cleaned up;
+a passphrase of at least 32 characters is accepted with a warning (an AES key is derived with
+HKDF-SHA256). Keys that worked before still decode to the same bytes. Anything else is rejected
+with the reason (length, bytes, alphabet), never the value: at startup (`instrumentation.ts`,
+and `scripts/check-encryption-key.ts` in the container, which falls back to the key stored in
+the volume) and on upload, as "File storage is not properly configured" with a ref.
+
 ## 2. Database roles (row-level security)
 
 The app connects with a **runtime role that does not own the tables**, so PostgreSQL
@@ -227,6 +235,17 @@ Markdown, URLs or emoji). There are two transports, both behind the same UI:
 
 The modal's badge shows which is in use: "Live", "AI voice" or "Device voice". Users can pick
 the voice (Gemini: Kore, Puck, Charon, …).
+
+**No silent failures, no freezes.** While Gemini makes the speech the modal says "Preparing
+voice…". A speech request gives up after 25 s; Gemini gets one retry when it answers without
+audio or is briefly unavailable. Every failure is logged on the server (`source: "tts"`, with
+the code, model and reason, e.g. `tts_no_audio: … returned no audio (OTHER)`) and shown in the
+modal with its ref, then the device voice reads the reply. In the browser, a failed decode,
+a suspended `AudioContext` (played through an unlocked `<audio>` element instead), stalled
+playback or a device voice that is missing or never starts is reported in the console and in
+Admin → Errors (`voice:<code>`), and shown to the user. Watchdogs end a stuck connection
+(40 s), microphone prompt (20 s) or turn with no progress (45 s) with a clear error instead of
+a frozen "Thinking…".
 
 States are `idle | connecting | listening | thinking | speaking | error`. An error is shown for
 1.8 s, then the session resumes listening (or goes idle if the microphone is gone). Closing the

@@ -1,6 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { env } from "./env";
+import { parseEncryptionKey } from "@/lib/encryption-key";
 
 let keyCache: { raw: string; key: Buffer } | null = null;
 
@@ -14,18 +15,15 @@ export function encryptionKeyProblem(): string | null {
   }
 }
 
-/** 32-byte AES-256-GCM key from ENCRYPTION_KEY (base64 or 64 hex chars). */
+/** 32-byte AES-256-GCM key from ENCRYPTION_KEY (formats: lib/encryption-key.ts). */
 function key(): Buffer {
-  const raw = env().ENCRYPTION_KEY.trim();
+  const raw = env().ENCRYPTION_KEY;
   if (keyCache && keyCache.raw === raw) return keyCache.key;
-  const buf = /^[0-9a-fA-F]{64}$/.test(raw) ? Buffer.from(raw, "hex") : Buffer.from(raw, "base64");
-  if (buf.length !== 32) {
-    throw new Error(
-      "ENCRYPTION_KEY must be 32 bytes (base64 or 64 hex chars). Generate one with: openssl rand -base64 32",
-    );
-  }
-  keyCache = { raw, key: buf };
-  return buf;
+  const parsed = parseEncryptionKey(raw);
+  if (!parsed.ok) throw new Error(parsed.error);
+  if (parsed.warning) console.warn(JSON.stringify({ ts: new Date().toISOString(), level: "warn", msg: parsed.warning }));
+  keyCache = { raw, key: parsed.key };
+  return parsed.key;
 }
 
 /** Encrypt bytes. Layout: version(1) | iv(12) | tag(16) | ciphertext */

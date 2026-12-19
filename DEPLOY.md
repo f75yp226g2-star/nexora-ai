@@ -93,9 +93,19 @@ Done. Every time you push changes to GitHub, Railway rebuilds and updates the si
 - **Uploads fail ("file storage" or "ref …" message)?** Check, in this order:
   1. A **volume is attached at `/app/storage`** (step 4). Without it, every redeploy wipes
      uploads, and old files report "no longer stored on the server".
-  2. **Don't set `ENCRYPTION_KEY` yourself** unless it is 32 random bytes (`openssl rand -base64
-     32`). A wrong value now shows "File storage isn't set up correctly". If you leave it unset,
-     the app creates one in the volume.
+  2. **`ENCRYPTION_KEY`** — the simplest fix is to **delete the variable** in Railway → Variables.
+     The app then creates a key once and keeps it in the volume (`/app/storage/.encryption-key`).
+     If you set it yourself, it must be **32 random bytes**:
+     - `openssl rand -base64 32` → 44 characters ending in `=`, or
+     - `openssl rand -hex 32` → 64 characters `0-9a-f`.
+
+     Quotes, spaces and a `base64:` prefix are tolerated; a passphrase of 32+ characters works
+     too (a key is derived from it). At every start the Deploy Logs say either
+     `[start] ENCRYPTION_KEY ok (base64)` or the exact problem, e.g. *"ENCRYPTION_KEY is
+     unusable: it is 16 hex characters (8 bytes; 64 hex characters = 32 bytes are needed)"*.
+     An unusable value is ignored and the volume key is used instead, so uploads keep working;
+     fix or delete the variable to silence the error. Files uploaded under a *different* key
+     can't be read again — re-upload them.
   3. If the message ends with **(ref XXXXXXXX)**, open **Deploy Logs**, search for that ref, and
      you'll see the exact server error. Admin → Errors lists it too.
   4. Images over 5 MB and iPhone HEIC photos are shrunk / converted in the browser before upload.

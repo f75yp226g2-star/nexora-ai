@@ -92,10 +92,33 @@ export async function serverTts(): Promise<"openai" | "gemini" | null> {
   return (await tts())?.kind ?? null;
 }
 
-/** One sentence of speech. Returns audio the browser can decode (MP3 or WAV). */
-export async function synthesize(text: string, lang: "ar" | "en", voice: string | null, signal: AbortSignal): Promise<{ mime: string; data: Buffer }> {
+type Tts = NonNullable<Awaited<ReturnType<typeof tts>>>;
+export const TTS_TIMEOUT_MS = 25_000;
+
+/**
+ * Speech for one piece of text, as audio the browser can decode (MP3 or WAV). Bounded: no audio
+ * after 25 s is an error ("tts_timeout"), never a hang. Gemini's speech models sometimes fail
+ * transiently (5xx, or text instead of audio), so those get exactly one retry; quota and key
+ * errors never do.
+ */
+export async function synthesize(text: string, lang: "ar" | "en", voice: string | null, signal: AbortSignal): Promise<{ mime: string; data: Buffer; model: string }> {
   const t = await tts();
   if (!t) throw new AppError("tts_unavailable", 503);
+  for (let attempt = 0; ; attempt++) {
+    const timeout = AbortSignal.timeout(TTS_TIMEOUT_MS);
+    try {
+      return { ...(await synthesizeOnce(t, text, lang, voice, AbortSignal.any([signal, timeout]))), model: t.model };
+    } catch (e) {
+      if (signal.aborted) throw e;
+      const err = timeout.aborted ? new ProviderError("tts_timeout", `no audio from ${t.model} after ${TTS_TIMEOUT_MS / 1000} s`) : e;
+      const transient = err instanceof ProviderError && ["provider_unavailable", "provider_unreachable", "tts_no_audio"].includes(err.code);
+      if (attempt === 0 && transient && t.kind === "gemini") continue;
+      throw err;
+    }
+  }
+}
+
+async function synthesizeOnce(t: Tts, text: string, lang: "ar" | "en", voice: string | null, signal: AbortSignal): Promise<{ mime: string; data: Buffer }> {
   if (t.kind === "openai") {
     const v = voice && OPENAI_VOICES.includes(voice) ? voice : t.voice;
     let res: Response;
@@ -128,12 +151,17 @@ export async function synthesize(text: string, lang: "ar" | "en", voice: string 
       contents: [{ role: "user", parts: [{ text }] }],
       config: { abortSignal: signal, responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: v } } } },
     });
-    const part = r.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
-    if (!part?.inlineData?.data) throw new ProviderError("provider_bad_request", "no audio returned");
+    const cand = r.candidates?.[0];
+    const part = cand?.content?.parts?.find((p) => p.inlineData?.data);
+    if (!part?.inlineData?.data) {
+      const said = cand?.content?.parts?.map((p) => p.text ?? "").join("").slice(0, 80);
+      const why = r.promptFeedback?.blockReason ?? cand?.finishReason ?? "no candidates";
+      throw new ProviderError("tts_no_audio", `${t.model} returned no audio (${why}${said ? `, text: "${said}"` : ""})`);
+    }
     const rate = Number(/rate=(\d+)/.exec(part.inlineData.mimeType ?? "")?.[1] ?? 24000);
     return { mime: "audio/wav", data: Buffer.from(pcmToWav(Buffer.from(part.inlineData.data, "base64"), rate)) };
   } catch (e) {
-    if ((e as Error).name === "AbortError") throw e;
+    if ((e as Error).name === "AbortError" || signal.aborted) throw e;
     const status = (e as { status?: number }).status;
     let err: unknown = e;
     try {

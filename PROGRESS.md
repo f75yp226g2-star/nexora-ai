@@ -297,6 +297,22 @@ The e2e suite drives a real browser through:
 - **Not verified live:** no real Realtime, TTS or STT key was available; real providers'
   latency and voices were not tested.
 
+### Upload key fix, voice freezes and silent speech failures
+- **`ENCRYPTION_KEY`** (`lib/encryption-key.ts`): uploads failed with "Invalid encryption key"
+  when the variable wasn't exactly hex64/base64-32. Parsing now keeps old keys identical,
+  repairs copy/paste damage (quotes, whitespace, prefixes, URL-safe base64) and derives a key
+  from a 32+ character passphrase. Startup logs say `ok (format)` or the exact reason; in the
+  container an unusable value falls back to the volume key. Documented in DEPLOY.md,
+  SETUP.md and .env.example.
+- **Voice:** timeouts for TTS (25 s, one Gemini retry), connecting, the microphone prompt and
+  stalled turns; playback through an unlocked `<audio>` element when the `AudioContext` is
+  suspended; "Preparing voice…" status; every speech error logged on server and client and
+  shown with a ref; device-voice problems (missing voice, never starts) reported too.
+- **Verified:** unit 171 (incl. 5 key-format tests); e2e 22 checks, now with "Preparing voice",
+  AI voice playing, a no-audio reply (retry + warning with ref) and the quota warning with ref;
+  voice e2e 4 checks; mobile check; startup log for a bad key checked.
+- **Not verified live:** no real Gemini key in the development environment.
+
 ## Not verified live
 No real AI provider, SMTP server, ClamAV daemon or search API key was available in the
 development environment, so these were not exercised against the real services. See TODO.md.

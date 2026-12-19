@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n-provider";
 import { Icon } from "../icons";
-import { VoiceSession, type TurnEnd, type TurnStart, type VoiceConfig, type VoiceLang, type VoiceSessionOptions, type VoiceState } from "@/lib/client/voice-session";
+import { VoiceSession, type VoiceOutput, type TurnEnd, type TurnStart, type VoiceConfig, type VoiceLang, type VoiceSessionOptions, type VoiceState } from "@/lib/client/voice-session";
 import type { DictKey } from "@/lib/i18n/locales/en";
+
+type VoiceWarning = { code: string; ref?: string; device?: string };
+const isDeviceCode = (code: string) => /^(device_voice|no_voice_output)/.test(code);
 
 const LANG_KEY = "nexora_voice_lang";
 const voiceKey = (lang: VoiceLang) => `nexora_voice_${lang}`;
@@ -29,7 +32,8 @@ export function useVoiceMode(uiLocale: string, handlers: Handlers) {
   const [config, setConfig] = useState<VoiceConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [warning, setWarning] = useState<string | null>(null);
+  const [warning, setWarning] = useState<VoiceWarning | null>(null);
+  const [status, setStatus] = useState<{ output: VoiceOutput; preparing: boolean }>({ output: "none", preparing: false });
   const [captions, setCaptions] = useState<{ user: string; assistant: string }>({ user: "", assistant: "" });
   const [lang, setLangState] = useState<VoiceLang>("en");
   const [voice, setVoiceState] = useState<string | null>(null);
@@ -70,7 +74,10 @@ export function useVoiceMode(uiLocale: string, handlers: Handlers) {
         },
         config: setConfig,
         error: (code) => setError(code),
-        warning: (code) => setWarning(code),
+        warning: (code, ref) =>
+          // A device-voice problem after a server speech failure is added to it, not shown instead of it.
+          setWarning((w) => (isDeviceCode(code) && w && !isDeviceCode(w.code) ? { ...w, device: code } : { code, ref })),
+        status: setStatus,
         caption: (role, text) => setCaptions((c) => (role === "user" ? { user: text, assistant: "" } : { ...c, assistant: text })),
         turnStart: (t) => h.current.onTurnStart(t),
         turnEnd: (t) => h.current.onTurnEnd(t),
@@ -117,6 +124,7 @@ export function useVoiceMode(uiLocale: string, handlers: Handlers) {
       error={error}
       notice={notice}
       warning={warning}
+      status={status}
       captions={captions}
       lang={lang}
       voice={voice}
@@ -146,7 +154,8 @@ function VoiceModal(p: {
   config: VoiceConfig | null;
   error: string | null;
   notice: string | null;
-  warning: string | null;
+  warning: VoiceWarning | null;
+  status: { output: VoiceOutput; preparing: boolean };
   captions: { user: string; assistant: string };
   lang: VoiceLang;
   voice: string | null;
@@ -183,6 +192,8 @@ function VoiceModal(p: {
         root.current.dataset.playing = String(snap.playing);
         root.current.dataset.transport = snap.transport ?? "";
         root.current.dataset.level = level.toFixed(2);
+        root.current.dataset.output = snap.output;
+        root.current.dataset.preparing = String(snap.preparing);
       }
       history.push(level);
       history.shift();
@@ -238,7 +249,7 @@ function VoiceModal(p: {
     ? browserVoices.filter((v) => v.lang.toLowerCase().startsWith(p.lang)).map((v) => v.name)
     : p.config?.voices ?? [];
   const busy = p.state === "speaking" || p.state === "thinking";
-  const stateLabel = p.muted && p.state === "listening" ? t("voice.muted") : p.ptt && p.state === "listening" ? t("voice.holdToTalk") : t(`voice.state.${p.state}` as DictKey);
+  const stateLabel = p.state === "thinking" && p.status.preparing ? t("voice.preparing") : p.muted && p.state === "listening" ? t("voice.muted") : p.ptt && p.state === "listening" ? t("voice.holdToTalk") : t(`voice.state.${p.state}` as DictKey);
 
   return (
     <div
@@ -269,7 +280,7 @@ function VoiceModal(p: {
           )}
         </div>
         <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-xs text-white/70" data-testid="voice-transport">
-          {p.config ? (p.config.mode === "realtime" && p.session.current?.transport !== "turn" ? t("voice.realtime") : p.config.tts === "browser" ? t("voice.browserVoice") : t("voice.aiVoice")) : "…"}
+          {p.config ? (p.config.mode === "realtime" && p.session.current?.transport !== "turn" ? t("voice.realtime") : p.status.output === "device" || (p.status.output === "none" && p.config.tts === "browser") ? t("voice.browserVoice") : t("voice.aiVoice")) : "…"}
         </span>
       </div>
 
@@ -280,7 +291,13 @@ function VoiceModal(p: {
           <div className="text-lg font-medium" data-testid="voice-state-label">{stateLabel}</div>
           {p.error && <div className="mt-2 max-w-md text-sm text-red-200" role="alert">{te(p.error)}</div>}
           {p.notice && !p.error && <div className="mt-2 max-w-md text-sm text-white/70">{t(p.notice as DictKey)}</div>}
-          {p.warning && !p.error && <div className="mt-2 max-w-md text-sm text-amber-200" data-testid="voice-warning">{te(p.warning)} {t("voice.deviceVoiceNow")}</div>}
+          {p.warning && !p.error && (
+            <div className="mt-2 max-w-md text-sm text-amber-200" role="status" data-testid="voice-warning" data-code={p.warning.code}>
+              {te(p.warning.code)}
+              {p.warning.device ? ` ${te(p.warning.device)}` : !isDeviceCode(p.warning.code) && ` ${t("voice.deviceVoiceNow")}`}
+              {p.warning.ref && <span className="opacity-70"> (ref {p.warning.ref})</span>}
+            </div>
+          )}
         </div>
         <div className="w-full max-w-xl space-y-2 text-center" data-testid="voice-captions">
           {p.captions.user && <p className="line-clamp-2 text-sm text-white/60" dir="auto" data-role="user">{p.captions.user}</p>}

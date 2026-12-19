@@ -12,14 +12,16 @@
  * show for 1.8 s, then reset — the controls can never stay stuck red.
  */
 
-import { ApiError, api, ndjson, rawApi } from "./api";
+import { ApiError, api, csrfToken, ndjson, rawApi } from "./api";
 import { mediaErrorCode, micSupport, rms } from "./microphone";
 import { AUDIO_MAX_MS, extensionForMime, pickRecorderMime } from "@/lib/audio-rules";
 import type { VoiceEvent } from "@/lib/voice-events";
+import { pcmToWav } from "@/lib/voice-text";
 
 export type VoiceState = "idle" | "connecting" | "listening" | "thinking" | "speaking" | "error";
 export type VoiceTransport = "realtime" | "turn";
 export type VoiceLang = "ar" | "en";
+export type VoiceOutput = "none" | "server" | "device";
 export type VoiceConfig = { mode: VoiceTransport; tts: "server" | "browser"; voices: string[]; defaultVoice: string | null };
 
 export const VOICE_ERROR_MS = 1800;
@@ -33,6 +35,7 @@ export const VAD_DEFAULTS = {
   bargeFactor: 1.8, // while the assistant talks, require louder speech (echo safety)…
   bargeOnsetMs: 220, // …for longer
   calibrateMs: 400, // first readings of a session: learn the room's noise level, detect nothing
+  relativeEnd: 0.25, // speech also ends when the level falls below this share of the speaker's own level (noisy rooms)
 };
 
 /** Energy-based voice-activity detector with an adaptive noise floor. Pure; unit-tested. */
@@ -44,6 +47,7 @@ export class Vad {
   /** Calibration runs once per detector, not per turn, so barge-in is never delayed by it. */
   private calibratedAt: number | null = null;
   private calibration: number[] = [];
+  private speechLevel = 0;
   constructor(private p = VAD_DEFAULTS) {}
 
   reset() {
@@ -69,11 +73,14 @@ export class Vad {
     const th = this.threshold(barge);
     // Learn the room only while the assistant is silent: its own echo must not raise the floor.
     if (!this.voiced && !barge && level < th) this.floor = this.floor * 0.95 + Math.min(level, th) * 0.05;
-    if (level >= th) {
+    const endTh = this.voiced ? Math.max(th, this.speechLevel * this.p.relativeEnd) : th;
+    if (this.voiced && level >= endTh) this.speechLevel = this.speechLevel * 0.92 + level * 0.08;
+    if (level >= (this.voiced ? endTh : th)) {
       this.below = null;
       if (this.above === null) this.above = now;
       if (!this.voiced && now - this.above >= (barge ? this.p.bargeOnsetMs : this.p.onsetMs)) {
         this.voiced = true;
+        this.speechLevel = level;
         return "start";
       }
     } else {
@@ -111,7 +118,9 @@ export type VoiceSessionOptions = {
     config?: (c: VoiceConfig) => void;
     error?: (code: string, fatal: boolean) => void;
     /** Something degraded but the conversation goes on (e.g. AI voice unavailable → device voice). */
-    warning?: (code: string) => void;
+    warning?: (code: string, ref?: string) => void;
+    /** What the user hears and whether the AI voice is still being generated. */
+    status?: (s: { output: VoiceOutput; preparing: boolean }) => void;
     caption?: (role: "user" | "assistant", text: string, final: boolean) => void;
     turnStart?: (s: TurnStart) => void;
     turnEnd?: (t: TurnEnd) => void;
@@ -163,6 +172,13 @@ export class VoiceSession {
   private audioEl?: HTMLAudioElement;
   private rtAnalyser?: AnalyserNode;
   private rt = { user: "", assistant: "" };
+  // output
+  private player?: HTMLAudioElement; // unlocked in the opening tap: plays when the AudioContext can't
+  private playerDone?: () => void;
+  private output: VoiceOutput = "none";
+  private preparing = false;
+  private warned = new Set<string>();
+  private reports = 0;
 
   constructor(opts: VoiceSessionOptions) {
     this.o = opts;
@@ -200,6 +216,19 @@ export class VoiceSession {
     } catch {
       return this.fail("voice_unsupported", true);
     }
+    try {
+      const el = new Audio();
+      el.setAttribute("playsinline", "");
+      el.preload = "auto";
+      el.src = URL.createObjectURL(new Blob([pcmToWav(new Uint8Array(480), 8000) as BlobPart], { type: "audio/wav" }));
+      void el.play().catch(() => {});
+      this.player = el;
+    } catch {
+      /* no <audio> fallback */
+    }
+    this.warned.clear();
+    this.reports = 0;
+    this.setOutput("none");
     if ("speechSynthesis" in window) {
       try {
         const u = new SpeechSynthesisUtterance(" ");
@@ -324,13 +353,14 @@ export class VoiceSession {
       out.getFloatTimeDomainData(this.buf);
       output = rms(this.buf);
     }
+    if (this.playerDone) this.synthLevel = Math.max(this.synthLevel, 0.18 + Math.random() * 0.2); // <audio> has no analyser
     this.synthLevel *= 0.9;
     return { input: this.muted ? 0 : this.inLevel, output: Math.max(output, this.synthLevel) };
   }
 
   /** For tests and the UI: what is going on right now. */
   snapshot() {
-    return { state: this.state, transport: this.transport, playing: this.sources.size, pending: this.pending, muted: this.muted, pushToTalk: this.pushToTalk };
+    return { state: this.state, transport: this.transport, playing: this.sources.size + (this.playerDone ? 1 : 0), pending: this.pending, muted: this.muted, pushToTalk: this.pushToTalk, output: this.output, preparing: this.preparing };
   }
 
   // ---------------------------------------------------------------------------------------
@@ -339,6 +369,35 @@ export class VoiceSession {
     if (this.state === s) return;
     this.state = s;
     this.o.on.state?.(s);
+  }
+
+  private setOutput(o: VoiceOutput) {
+    this.output = o;
+    this.o.on.status?.({ output: this.output, preparing: this.preparing });
+  }
+
+  private setPreparing(on: boolean) {
+    if (this.preparing === on) return;
+    this.preparing = on;
+    this.o.on.status?.({ output: this.output, preparing: on });
+  }
+
+  /** Show a warning once per session (the conversation goes on). */
+  private warn(code: string, ref?: string) {
+    if (this.warned.has(code)) return;
+    this.warned.add(code);
+    this.o.on.warning?.(code, ref);
+  }
+
+  /** Log a voice problem in the console and in Admin → Errors, so it is never silent. */
+  private report(code: string, detail = "") {
+    console.warn("[voice]", code, detail);
+    if (this.reports++ >= 5) return;
+    void fetch("/api/client-errors", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-csrf-token": csrfToken() },
+      body: JSON.stringify({ message: `voice:${code}${detail ? `: ${detail}` : ""}`.slice(0, 2000), path: location.pathname }),
+    }).catch(() => {});
   }
 
   private later(ms: number, fn: () => void) {
@@ -388,10 +447,22 @@ export class VoiceSession {
     if (this.closed) return;
     this.config = cfg;
     this.o.on.config?.(cfg);
+    // Never stay on "Connecting…": a permission prompt that is never answered, or a stuck
+    // network, ends with a clear message.
+    this.later(40_000, () => {
+      if (!this.closed && this.state === "connecting") {
+        this.report("voice_connect_timeout", `transport=${this.transport ?? "none"}`);
+        this.fail("voice_connect_timeout", true);
+      }
+    });
     if (!this.stream) {
       try {
-        this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        this.stream = await Promise.race([
+          navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new DOMException("microphone prompt not answered", "TimeoutError")), 20_000)),
+        ]);
       } catch (e) {
+        if ((e as DOMException).name === "TimeoutError") return this.fail("mic_timeout", true);
         return this.fail(this.closed ? "voice_failed" : mediaErrorCode(e), true);
       }
       if (this.closed) {
@@ -436,6 +507,12 @@ export class VoiceSession {
     this.speechActive = this.talking = false;
     this.vad.reset();
     if (!full) return;
+    if (this.player) {
+      this.player.pause();
+      if (this.player.src.startsWith("blob:")) URL.revokeObjectURL(this.player.src);
+      this.player.removeAttribute("src");
+      this.player = undefined;
+    }
     if (this.tickTimer) clearInterval(this.tickTimer);
     this.tickTimer = undefined;
     this.stream?.getTracks().forEach((t) => {
@@ -563,10 +640,22 @@ export class VoiceSession {
       fd.append("temporary", "true");
       fd.append("history", JSON.stringify(c.history.slice(-40)));
     }
+    // Stall watchdog: no data for 45 s (the server bounds speech at 25 s) ends the turn cleanly.
+    let stall: ReturnType<typeof setTimeout> | undefined;
+    const arm = () => {
+      if (stall) clearTimeout(stall);
+      stall = setTimeout(() => {
+        if (gen !== this.gen || this.closed) return;
+        this.report("voice_timeout", "no data from /api/voice/turn for 45 s");
+        this.fail("voice_timeout", false);
+      }, 45_000);
+    };
+    arm();
     let res: Response;
     try {
       res = await rawApi("/api/voice/turn", { body: fd, signal: ac.signal });
     } catch (e) {
+      clearTimeout(stall);
       if (gen !== this.gen || this.closed) return;
       const code = e instanceof ApiError ? e.code : (e as Error).name === "AbortError" ? "" : "network";
       if (!code || code === "voice_no_speech") return this.toListening(true);
@@ -579,6 +668,7 @@ export class VoiceSession {
     try {
       for await (const ev of ndjson<VoiceEvent>(res)) {
         if (gen !== this.gen) break;
+        arm();
         if (ev.t === "transcript") {
           turn.userText = ev.text;
           this.o.on.caption?.("user", ev.text, true);
@@ -589,12 +679,17 @@ export class VoiceSession {
         } else if (ev.t === "text") {
           turn.assistantText += ev.text;
           this.o.on.caption?.("assistant", turn.assistantText, false);
+        } else if (ev.t === "speech") {
+          this.setPreparing(true);
         } else if (ev.t === "audio") {
-          this.playAudio(gen, ev.data);
+          this.setPreparing(false);
+          this.playAudio(gen, ev.data, ev.mime, ev.text);
         } else if (ev.t === "say") {
+          this.setPreparing(false);
           this.say(gen, ev.text);
         } else if (ev.t === "tts_error") {
-          this.o.on.warning?.(ev.code);
+          console.warn("[voice] server speech failed:", ev.code, ev.ref ? `(ref ${ev.ref})` : "");
+          this.warn(ev.code, ev.ref);
         } else if (ev.t === "error") {
           errorCode = ev.code;
         } else if (ev.t === "done") {
@@ -604,6 +699,8 @@ export class VoiceSession {
     } catch (e) {
       if (gen === this.gen && (e as Error).name !== "AbortError") errorCode = errorCode ?? "network";
     }
+    clearTimeout(stall);
+    this.setPreparing(false);
     if (gen !== this.gen) {
       turn.status = "stopped";
       this.o.on.turnEnd?.(turn);
@@ -621,15 +718,30 @@ export class VoiceSession {
     if (this.state === "speaking" || this.state === "thinking") this.toListening(true);
   }
 
-  private playAudio(gen: number, b64: string) {
-    const ctx = this.ctx;
-    if (!ctx || !this.outGain) return;
+  /** Make sure Web Audio can actually play (iOS suspends it after the microphone starts). */
+  private async ensureRunning(ctx: AudioContext): Promise<boolean> {
+    if (ctx.state === "running") return true;
+    await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1200))]);
+    return (ctx.state as string) === "running";
+  }
+
+  /**
+   * Play one piece of server speech. Web Audio first (gapless, gives the orb a real level); if the
+   * AudioContext can't run, the <audio> element unlocked in the opening tap; if the audio can't
+   * be decoded or played at all, the device voice reads `text`. Every failure is reported.
+   */
+  private playAudio(gen: number, b64: string, mime: string, text: string) {
     this.pending++;
     const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
-    // Decode in order; schedule back to back.
     this.decodeChain = this.decodeChain.then(async () => {
+      if (gen !== this.gen) return void this.pending--;
+      const ctx = this.ctx;
       try {
-        if (gen !== this.gen) return void this.pending--;
+        if (!ctx || !this.outGain || !(await this.ensureRunning(ctx))) {
+          this.report("audio_context_suspended", `state=${ctx?.state ?? "none"}; using <audio>`);
+          await this.playElement(gen, bytes, mime);
+          return;
+        }
         const audio = await ctx.decodeAudioData(bytes.buffer.slice(0) as ArrayBuffer);
         if (gen !== this.gen || !this.outGain) return void this.pending--;
         const src = ctx.createBufferSource();
@@ -639,39 +751,115 @@ export class VoiceSession {
         src.start(at);
         this.playHead = at + audio.duration;
         this.sources.add(src);
+        this.setOutput("server");
         this.setState("speaking");
-        src.onended = () => {
+        const finish = () => {
           if (!this.sources.delete(src)) return;
           this.pending--;
           this.maybeDone(gen);
         };
-      } catch {
+        src.onended = finish;
+        // If the clock stops (audio device lost, tab throttled), don't wait forever.
+        this.later((at - ctx.currentTime + audio.duration) * 1000 + 3000, () => {
+          if (this.sources.has(src)) {
+            this.report("tts_playback_stalled", `ctx=${ctx.state}`);
+            finish();
+          }
+        });
+      } catch (e) {
         this.pending--;
-        this.maybeDone(gen);
+        if (gen !== this.gen) return;
+        this.report("tts_playback_failed", `${mime}: ${(e as Error)?.name ?? ""} ${(e as Error)?.message ?? e}`);
+        this.warn("tts_playback_failed");
+        this.say(gen, text);
       }
     });
   }
 
+  /** Play through the unlocked <audio> element; resolves when finished (or stopped / failed). */
+  private playElement(gen: number, bytes: Uint8Array, mime: string): Promise<void> {
+    const el = this.player;
+    if (!el) return Promise.reject(new Error("no audio element"));
+    const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }));
+    return new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const done = (err?: Error) => {
+        if (settled) return;
+        settled = true;
+        this.playerDone = undefined;
+        el.onended = el.onerror = null;
+        URL.revokeObjectURL(url);
+        if (err) return reject(err);
+        this.pending--;
+        this.maybeDone(gen);
+        resolve();
+      };
+      this.playerDone = () => done();
+      el.onended = () => done();
+      el.onerror = () => done(new Error(`audio element: ${el.error?.message ?? el.error?.code ?? "error"}`));
+      el.src = url;
+      el.play().then(
+        () => {
+          this.setOutput("server");
+          this.setState("speaking");
+          // Safety net in case "ended" never fires.
+          const ms = (Number.isFinite(el.duration) ? el.duration : 30) * 1000 + 3000;
+          this.later(ms, () => done());
+        },
+        (e: Error) => done(e),
+      );
+    });
+  }
+
   private say(gen: number, text: string) {
-    if (!("speechSynthesis" in window)) return;
+    if (!("speechSynthesis" in window)) {
+      this.report("no_voice_output", "no speechSynthesis");
+      this.warn("no_voice_output");
+      return;
+    }
     this.pending++;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = this.o.lang === "ar" ? "ar-SA" : "en-US";
-    u.voice = bestDeviceVoice(window.speechSynthesis.getVoices(), this.o.lang, this.o.voice);
+    const voices = window.speechSynthesis.getVoices();
+    u.voice = bestDeviceVoice(voices, this.o.lang, this.o.voice);
+    if (!u.voice && voices.length) {
+      // e.g. Android/Windows without an Arabic voice installed: say so instead of staying silent.
+      this.report("device_voice_missing", `lang=${this.o.lang}; ${voices.length} voices`);
+      this.warn("device_voice_missing");
+    }
     u.rate = 1.02;
     let finished = false;
+    let started = false;
     const end = () => {
       if (finished) return;
       finished = true;
       this.pending--;
       this.maybeDone(gen);
     };
-    u.onstart = () => gen === this.gen && this.setState("speaking");
+    u.onstart = () => {
+      started = true;
+      if (gen !== this.gen) return;
+      this.setOutput("device");
+      this.setState("speaking");
+    };
     u.onboundary = () => (this.synthLevel = 0.35); // no audio graph for speech synthesis: pulse on words
     u.onend = end;
-    u.onerror = end;
-    // Some engines never report the end: don't wait forever.
+    u.onerror = (e) => {
+      if (e.error !== "interrupted" && e.error !== "canceled") {
+        this.report("device_voice_failed", `${e.error}; lang=${u.lang}; voice=${u.voice?.name ?? "default"}`);
+        this.warn("device_voice_failed");
+      }
+      end();
+    };
+    // Some engines never report the end, or never start at all: don't wait forever.
     this.later(4000 + text.length * 90, end);
+    this.later(3500, () => {
+      if (!started && !finished && gen === this.gen) {
+        this.report("device_voice_silent", `lang=${u.lang}; voice=${u.voice?.name ?? "default"}`);
+        this.warn("device_voice_failed");
+      }
+    });
+    window.speechSynthesis.resume(); // Chrome can be left paused
     window.speechSynthesis.speak(u);
   }
 
@@ -686,10 +874,16 @@ export class VoiceSession {
       s.disconnect();
     }
     this.sources.clear();
+    if (this.player && this.playerDone) {
+      this.player.pause(); // its pending promise is abandoned with the old decode chain
+      this.playerDone = undefined;
+      this.player.onended = this.player.onerror = null;
+    }
     this.pending = 0;
     this.playHead = 0;
     this.decodeChain = Promise.resolve();
     this.synthLevel = 0;
+    this.setPreparing(false);
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   }
 
@@ -737,6 +931,7 @@ export class VoiceSession {
       this.later(15_000, () => reject(new ApiError("timeout", 504)));
       pc.onconnectionstatechange = () => pc.connectionState === "failed" && reject(new ApiError("realtime_failed", 502));
     });
+    opened.catch(() => {}); // if the offer fails first, this timer must not become an uncaught error
     await pc.setLocalDescription(await pc.createOffer());
     await iceGathered(pc, 1500);
     const res = await rawApi("/api/voice/realtime", { json: { sdp: pc.localDescription?.sdp ?? "", lang: this.o.lang, voice: this.o.voice } });
