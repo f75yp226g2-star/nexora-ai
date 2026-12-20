@@ -16,6 +16,7 @@ const NAV: { href: string; key: DictKey; staff?: boolean }[] = [
   { href: "/admin/usage", key: "admin.usage" },
   { href: "/admin/settings", key: "admin.settings" },
   { href: "/admin/reports", key: "admin.reports", staff: true },
+  { href: "/admin/feedback", key: "admin.feedback", staff: true },
   { href: "/admin/audit", key: "admin.audit" },
   { href: "/admin/errors", key: "admin.errors" },
 ];

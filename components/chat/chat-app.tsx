@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../i18n-provider";
 import { Icon, Logo } from "../icons";
-import { BrandContext, Emblem } from "../brand-mark";
+import { AssistantAvatar, BrandContext } from "../brand-mark";
 import { PreferencesProvider, usePreferences } from "../preferences-provider";
 import { SettingsSheet, type SettingsPage } from "../settings/settings-sheet";
 import { Alert, Dialog, Field, Menu, Spinner } from "../ui";
@@ -11,6 +11,7 @@ import { Sidebar } from "./sidebar";
 import { MessageView } from "./message-view";
 import { Composer, type Uploading } from "./composer";
 import { ChatOptions } from "./chat-options";
+import { FeedbackSheet, type FeedbackTarget } from "./feedback-sheet";
 import { useVoiceMode } from "./voice-mode";
 import { api, ApiError, ndjson, rawApi } from "@/lib/client/api";
 import { speak, stopSpeaking, synthesisSupported } from "@/lib/client/speech";
@@ -97,6 +98,9 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
   const [renameTarget, setRenameTarget] = useState<ConversationSummary | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ConversationSummary | null>(null);
   const [reportTarget, setReportTarget] = useState<string | null>(null);
+  const [feedbackTarget, setFeedbackTargetState] = useState<(FeedbackTarget & { key: number }) | null>(null);
+  const setFeedbackTarget = useCallback((t: FeedbackTarget) => setFeedbackTargetState({ ...t, key: Date.now() }), []);
+  const closeFeedback = useCallback(() => setFeedbackTargetState(null), []);
 
   const abortRef = useRef<AbortController | null>(null);
   /**
@@ -220,12 +224,21 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
   }, []);
 
   const newChat = useCallback((push = true) => {
+    // Side effects that touch browser APIs are isolated so one failure (e.g. speech synthesis or
+    // history on an unusual WebView) is logged and never stops the reset itself.
+    const safe = (step: string, fn: () => void) => {
+      try {
+        fn();
+      } catch (e) {
+        console.error(`[new-chat] ${step} failed:`, e);
+      }
+    };
     viewRef.current++;
-    abortRef.current?.abort();
+    safe("abort", () => abortRef.current?.abort());
     abortRef.current = null;
     busyRef.current = false;
     setBusy(false);
-    stopSpeaking();
+    safe("stop speaking", stopSpeaking);
     setSpeakingId(null);
     setActiveId(null);
     setMessages([]);
@@ -237,8 +250,8 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
     setImageMode(false);
     setSidebarOpen(false);
     stickToBottom.current = true;
-    scrollRef.current?.scrollTo({ top: 0 });
-    if (push) history.pushState(null, "", `/chat${location.search}`);
+    safe("scroll", () => scrollRef.current?.scrollTo({ top: 0 }));
+    if (push) safe("history", () => history.pushState(null, "", `/chat${location.search}`));
   }, []);
 
   // Keyboard shortcut: Ctrl/Cmd + Shift + O starts a new chat.
@@ -599,6 +612,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
           onClose={() => setSidebarOpen(false)}
           onCollapse={toggleSidebar}
           onOpenSettings={(page = "root") => { setSidebarOpen(false); setSettingsPage(page); }}
+          onFeedback={() => { setSidebarOpen(false); setFeedbackTarget({ category: "bug", conversationId: activeId }); }}
         />
       </div>
 
@@ -611,7 +625,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
             </button>
           </div>
           <div className="glass">
-            <button type="button" className="glass-icon" onClick={() => newChat()} aria-label={t("nav.newChat")} title={t("nav.newChat")}>
+            <button type="button" className="glass-icon" onClick={() => newChat()} aria-label={t("nav.newChat")} title={t("nav.newChat")} data-testid="header-new-chat">
               <Icon.NewChat size={19} />
             </button>
             <ChatOptions
@@ -662,7 +676,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
               <div className="mt-16 text-center text-muted">{t("chat.notFound")}</div>
             ) : messages.length === 0 ? (
               <div className="mt-[4vh] text-center sm:mt-[11vh]">
-                <div className="mx-auto w-fit"><Emblem size={56} /></div>
+                <div className="mx-auto w-fit"><AssistantAvatar size={56} /></div>
                 <h1 className="mt-5 text-2xl font-semibold leading-tight sm:text-[2rem]">
                   {user.displayName.trim() && (
                     <span className="brand-text mb-1 block" dir="auto">{t("chat.greeting", { name: user.displayName.trim().split(/\s+/)[0] })}</span>
@@ -699,6 +713,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
                     onRetry={regenerate}
                     onSpeak={() => onSpeak(m)}
                     onReport={() => setReportTarget(m.id)}
+                    onSendFeedback={() => setFeedbackTarget({ category: "response", messageId: m.persisted ? m.id : null, conversationId: activeId })}
                     onFeedback={(rating) => void sendFeedback(m.id, rating)}
                     onNotify={setToast}
                   />
@@ -772,6 +787,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
         </div>
       </Dialog>
       <ReportDialog messageId={reportTarget} onClose={() => setReportTarget(null)} />
+      {feedbackTarget && <FeedbackSheet key={feedbackTarget.key} target={feedbackTarget} onClose={closeFeedback} />}
       <SettingsSheet boot={boot} open={settingsPage !== null} initialPage={settingsPage ?? "root"} onClose={() => setSettingsPage(null)} />
     </div>
   );

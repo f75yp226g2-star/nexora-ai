@@ -48,7 +48,7 @@ describe("system prompt identity and tone", () => {
   const base = { locale: "en" as const, displayName: "", customInstructions: "", memories: [], now: new Date("2026-12-19T00:00:00Z") };
   it("names the platform and its creator in Latin and Arabic script", () => {
     const p = buildSystemPrompt(base);
-    expect(p).toContain("You are NEXORA AI");
+    expect(p).toContain("You are VEXORA AI");
     expect(p).toContain(BRAND.creator);
     expect(p).toContain("Yazan Mohammad Abu Raad");
     expect(p).toContain("يزن محمد أبو رعد");

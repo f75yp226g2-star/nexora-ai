@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useI18n } from "../i18n-provider";
 import { Icon } from "../icons";
-import { AssistantAvatar } from "../brand-mark";
 import { Markdown } from "./markdown";
 import { Menu } from "../ui";
 import type { ChatMsg, FileMeta } from "@/lib/types";
@@ -19,6 +18,8 @@ type Props = {
   onRegenerate: () => void;
   onSpeak: () => void;
   onReport: () => void;
+  /** Open the Feedback / Report issue sheet for this reply. */
+  onSendFeedback: () => void;
   onRetry: () => void;
   onFeedback: (rating: 1 | -1 | 0) => void;
   onNotify: (text: string) => void;
@@ -96,7 +97,7 @@ const NOTICE_KEYS: Record<string, DictKey> = {
   history_trimmed: "chat.historyTrimmed",
 };
 
-export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speaking, onRegenerate, onSpeak, onReport, onRetry, onFeedback, onNotify }: Props) {
+export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speaking, onRegenerate, onSpeak, onReport, onSendFeedback, onRetry, onFeedback, onNotify }: Props) {
   const { t, te } = useI18n();
   const [copied, setCopied] = useState(false);
 
@@ -140,10 +141,10 @@ export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speak
   const exportUrl = (format: string) => `/api/conversations/${conversationId}/export?format=${format}&messageId=${msg.id}`;
 
   return (
-    <div className="group/msg flex gap-3 sm:gap-4">
-      <div className="mt-0.5 shrink-0"><AssistantAvatar size={30} active={streaming} /></div>
-      <div className="min-w-0 flex-1 space-y-2 pt-1">
-        {msg.modelLabel && <div className="text-xs font-medium text-subtle">{msg.modelLabel}</div>}
+    // Flat, full-width reply (no card, avatar or label). The text itself is dir="auto" (Markdown);
+    // the action bar follows the UI direction. The model that answered stays visible in the
+    // "More" menu and the header's model menu.
+    <div className="group/msg w-full min-w-0 space-y-2" data-testid="assistant-message" data-model={msg.modelLabel ?? ""}>
         {msg.reasoning && (
           <details className="rounded-xl border border-line bg-soft/60 px-3 py-2 text-sm" open={streaming && !msg.content}>
             <summary className="cursor-pointer select-none text-muted">
@@ -200,7 +201,7 @@ export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speak
         )}
         {!streaming && (msg.content || msg.attachments.length > 0) && (
           <div
-            className={`-ms-2 flex items-center gap-0.5 text-muted transition-opacity ${isLast ? "" : "md:opacity-0 md:group-hover/msg:opacity-100 md:focus-within:opacity-100"}`}
+            className={`-ms-1.5 flex max-w-full flex-wrap items-center gap-0.5 text-muted transition-opacity ${isLast ? "" : "md:opacity-0 md:group-hover/msg:opacity-100 md:focus-within:opacity-100"}`}
             role="toolbar"
             aria-label={t("chat.messageActions")}
           >
@@ -241,6 +242,7 @@ export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speak
                 label={t("chat.shareExport")}
                 align="start"
                 up
+                triggerClassName="!h-8 !w-8"
                 trigger={<Icon.Share size={16} />}
                 items={[
                   { label: t("chat.share"), icon: <Icon.Share size={15} />, onSelect: () => void shareText() },
@@ -253,23 +255,23 @@ export function MessageView({ msg, conversationId, isLast, busy, canSpeak, speak
                 ]}
               />
             )}
-            {(canSpeak && msg.content) || (msg.persisted && conversationId) ? (
-              <Menu
-                label={t("chat.more")}
-                align="start"
-                up
-                trigger={<Icon.Dots size={16} />}
-                items={[
-                  ...(canSpeak && msg.content
-                    ? [{ label: speaking ? t("chat.stopReading") : t("chat.readAloud"), icon: <Icon.Speaker size={15} />, onSelect: onSpeak }]
-                    : []),
-                  ...(msg.persisted && conversationId ? [{ label: t("chat.report"), icon: <Icon.Flag size={15} />, onSelect: onReport }] : []),
-                ]}
-              />
-            ) : null}
+            <Menu
+              label={t("chat.more")}
+              align="start"
+              up
+              triggerClassName="!h-8 !w-8"
+              trigger={<Icon.Dots size={16} />}
+              note={msg.modelLabel ? t("chat.answeredBy", { model: msg.modelLabel }) : undefined}
+              items={[
+                ...(canSpeak && msg.content
+                  ? [{ label: speaking ? t("chat.stopReading") : t("chat.readAloud"), icon: <Icon.Speaker size={15} />, onSelect: onSpeak }]
+                  : []),
+                { label: t("feedback.open"), icon: <Icon.Feedback size={15} />, onSelect: onSendFeedback },
+                ...(msg.persisted && conversationId ? [{ label: t("chat.report"), icon: <Icon.Flag size={15} />, onSelect: onReport }] : []),
+              ]}
+            />
           </div>
         )}
-      </div>
     </div>
   );
 }

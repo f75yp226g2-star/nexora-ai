@@ -1,7 +1,7 @@
 import type { Dict } from "./en";
 
 const zh: Dict = {
-  "app.name": "NEXORA AI",
+  "app.name": "VEXORA AI",
   "app.tagline": "Think Beyond. Create Without Limits.",
 
   "common.save": "保存",
@@ -83,10 +83,10 @@ const zh: Dict = {
   "auth.resetPassword": "重置密码",
   "auth.resetDone": "密码已更改，现在可以登录了。",
   "auth.haveAccount": "已有账户？",
-  "auth.noAccount": "首次使用 NEXORA AI？",
+  "auth.noAccount": "首次使用 VEXORA AI？",
   "auth.passwordHint": "至少 10 个字符，需包含字母和数字。",
   "auth.verifyTitle": "验证你的邮箱",
-  "auth.verifyHelp": "我们已向 {email} 发送验证链接。打开链接即可开始使用 NEXORA AI。",
+  "auth.verifyHelp": "我们已向 {email} 发送验证链接。打开链接即可开始使用 VEXORA AI。",
   "auth.verifySent": "已发送新的验证邮件。",
   "auth.resendVerification": "重新发送验证邮件",
   "auth.verifySuccess": "你的邮箱已验证。",
@@ -103,7 +103,7 @@ const zh: Dict = {
   "auth.agree": "创建账户即表示你同意服务条款和隐私政策。",
   "auth.goToChat": "前往对话",
 
-  "chat.placeholder": "问问 NEXORA AI…",
+  "chat.placeholder": "问问 VEXORA AI…",
   "chat.imagePlaceholder": "描述你想生成的图片…",
   "chat.send": "发送",
   "chat.stop": "停止",
@@ -168,7 +168,7 @@ const zh: Dict = {
   "chat.notFound": "此对话不存在或已被删除。",
   "chat.messageActions": "消息操作",
   "chat.you": "你",
-  "chat.assistant": "NEXORA AI",
+  "chat.assistant": "VEXORA AI",
   "chat.searchFailed": "本次回复无法使用联网搜索。",
   "chat.historyTrimmed": "对话超出模型的上下文窗口，较早的消息已被省略。",
   "chat.disclaimer": "AI 可能会出错，请核实重要信息。",
@@ -191,7 +191,7 @@ const zh: Dict = {
 
   "settings.dataControls": "数据控制",
 
-  "settings.about": "关于 NEXORA AI",
+  "settings.about": "关于 VEXORA AI",
 
   "settings.voiceLanguage": "语音模式语言",
 
@@ -217,11 +217,11 @@ const zh: Dict = {
 
   "settings.safetyWellbeingTitle": "你的身心健康",
 
-  "settings.safetyWellbeing": "NEXORA AI 可能会出错。涉及医疗、法律或财务的决定，请咨询专业人士。如果你或他人处于危险之中，请拨打当地紧急电话。",
+  "settings.safetyWellbeing": "VEXORA AI 可能会出错。涉及医疗、法律或财务的决定，请咨询专业人士。如果你或他人处于危险之中，请拨打当地紧急电话。",
 
   "settings.storageLocal": "本设备",
 
-  "settings.storageLocalHelp": "此浏览器为 NEXORA AI 保存的偏好设置、语音选择和离线缓存。",
+  "settings.storageLocalHelp": "此浏览器为 VEXORA AI 保存的偏好设置、语音选择和离线缓存。",
 
   "settings.storageClear": "清除本设备上的数据",
 
@@ -270,7 +270,7 @@ const zh: Dict = {
   "settings.themeLight": "浅色",
   "settings.defaultModel": "默认模型",
   "settings.customInstructions": "自定义指令",
-  "settings.customInstructionsHelp": "告诉 NEXORA AI 你希望它如何回复，对每条新消息生效。",
+  "settings.customInstructionsHelp": "告诉 VEXORA AI 你希望它如何回复，对每条新消息生效。",
   "settings.memoryEnabled": "使用记忆",
   "settings.memoryHelp": "开启后，下方的信息会在每次对话中提供给模型。",
   "settings.saveHistory": "保存对话历史",
@@ -366,10 +366,10 @@ const zh: Dict = {
   "admin.p.testChatOk": "发送给 {model} 的测试消息已收到回复。",
   "admin.p.testChatFail": "发送给 {model} 的测试消息失败：",
   "admin.brand.title": "助手图标",
-  "admin.brand.help": "显示在助手回复旁边。上传不超过 256 KB 的 SVG、PNG、WebP 或 JPEG。未上传时，如存在 public/assets/assistant-avatar.svg（或 .png）则使用它，否则使用内置的 NEXORA 标志。",
+  "admin.brand.help": "显示在新对话界面上。上传不超过 256 KB 的 SVG、PNG、WebP 或 JPEG。未上传时，如存在 public/assets/assistant-avatar.svg（或 .png）则使用它，否则使用内置的 VEXORA 标志。",
   "admin.brand.current": "当前图标",
   "admin.brand.custom": "自定义图标",
-  "admin.brand.default": "内置 NEXORA 标志",
+  "admin.brand.default": "内置 VEXORA 标志",
   "admin.brand.upload": "上传图标",
   "admin.brand.reset": "使用默认",
   "admin.p.fetchModels": "从提供商导入模型",
@@ -525,10 +525,10 @@ const zh: Dict = {
   "errors.empty_message": "请输入消息或添加文件。",
   "errors.voice_unsupported": "此浏览器不支持语音输入。",
 
-  "email.verifySubject": "验证你的 NEXORA AI 邮箱",
-  "email.verifyBody": "请确认你的邮箱地址以激活 NEXORA AI 账户。此链接 24 小时后失效。",
+  "email.verifySubject": "验证你的 VEXORA AI 邮箱",
+  "email.verifyBody": "请确认你的邮箱地址以激活 VEXORA AI 账户。此链接 24 小时后失效。",
   "email.verifyButton": "验证邮箱",
-  "email.resetSubject": "重置你的 NEXORA AI 密码",
+  "email.resetSubject": "重置你的 VEXORA AI 密码",
   "email.resetBody": "我们收到了重置你密码的请求。此链接 1 小时后失效。",
   "email.resetButton": "重置密码",
   "email.ignore": "如果这不是你本人的操作，可以忽略此邮件。",
@@ -680,9 +680,38 @@ const zh: Dict = {
   "welcome.guest": "以访客身份继续",
   "welcome.guestHelp": "无需注册。访客聊天为临时会话。",
   "admin.editions.title": "版本",
-  "admin.editions.help": "为每个 NEXORA 版本指定一个真实的聊天模型。未指定模型的版本使用平台默认模型，用户始终能看到实际回答的模型。",
+  "admin.editions.help": "为每个 VEXORA 版本指定一个真实的聊天模型。未指定模型的版本使用平台默认模型，用户始终能看到实际回答的模型。",
   "admin.editions.useDefault": "平台默认模型",
   "admin.s.f.guest_access": "访客访问（“以访客身份继续”）",
+  "feedback.open": "反馈 / 报告问题",
+  "feedback.title": "反馈与问题报告",
+  "feedback.category": "类别",
+  "feedback.cat.bug": "错误报告",
+  "feedback.cat.ux": "界面/体验反馈",
+  "feedback.cat.response": "回答质量",
+  "feedback.cat.feature": "功能建议",
+  "feedback.comment": "详细信息",
+  "feedback.commentPlaceholder": "发生了什么？复现步骤以及你的预期…",
+  "feedback.tags": "快捷标签",
+  "feedback.tag.rtl_ltr": "RTL/LTR",
+  "feedback.tag.mobile_safari": "Mobile Safari",
+  "feedback.tag.streaming": "流式输出",
+  "feedback.includeDiagnostics": "附加诊断信息",
+  "feedback.diagnosticsHelp": "页面、屏幕尺寸、浏览器和最近的错误。不含消息内容。",
+  "feedback.diagnostics": "诊断详情",
+  "feedback.noErrors": "未捕获到错误",
+  "feedback.submit": "发送报告",
+  "feedback.thanks": "谢谢——报告已发送",
+  "feedback.thanksHelp": "编号 {ref}。我们的团队会查看每一份报告。",
+  "chat.answeredBy": "回答模型：{model}",
+  "admin.feedback": "反馈",
+  "admin.fb.none": "暂无反馈。",
+  "admin.fb.open": "待处理",
+  "admin.fb.resolved": "已解决",
+  "admin.fb.guest": "访客",
+  "admin.fb.markResolved": "标记为已解决",
+  "admin.fb.reopen": "重新打开",
+  "admin.fb.noDiagnostics": "未附带诊断信息",
 };
 
 export default zh;

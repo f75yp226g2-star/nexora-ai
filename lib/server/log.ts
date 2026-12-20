@@ -40,7 +40,7 @@ export async function captureError(source: string, err: unknown, context: Record
     fetch(hook, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text: `[NEXORA AI] ${source}: ${e.message.slice(0, 500)}` }),
+      body: JSON.stringify({ text: `[VEXORA AI] ${source}: ${e.message.slice(0, 500)}` }),
       signal: AbortSignal.timeout(5000),
     }).catch(() => {});
   }

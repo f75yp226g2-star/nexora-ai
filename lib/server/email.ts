@@ -30,7 +30,7 @@ export async function sendActionEmail(opts: { to: string; locale: string; kind: 
   const dir = ["ar", "he", "fa", "ur"].includes(opts.locale) ? "rtl" : "ltr";
   const html = `<!doctype html><html dir="${dir}"><body style="font-family:system-ui,sans-serif;background:#0b0d12;color:#e7e9ee;padding:24px">
 <div style="max-width:520px;margin:auto;background:#151923;border-radius:16px;padding:28px">
-<h1 style="margin:0 0 4px;font-size:20px">NEXORA AI</h1>
+<h1 style="margin:0 0 4px;font-size:20px">VEXORA AI</h1>
 <p>${escapeHtml(body)}</p>
 <p><a href="${escapeHtml(opts.link)}" style="display:inline-block;background:#7c5cff;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none">${escapeHtml(button)}</a></p>
 <p style="color:#8a90a2;font-size:12px">${escapeHtml(d["email.ignore"])}</p></div></body></html>`;

@@ -44,11 +44,11 @@ export async function toDocx(title: string, messages: ExportMessage[], labels: {
       m.sources.forEach((s, i) => children.push(para(`${i + 1}. ${s.title} — ${s.url}`)));
     }
   }
-  const doc = new Document({ creator: "NEXORA AI", title, sections: [{ children }] });
+  const doc = new Document({ creator: "VEXORA AI", title, sections: [{ children }] });
   return Packer.toBuffer(doc);
 }
 
 export function safeFilename(title: string, ext: string) {
-  const base = title.replace(/[\u0000-\u001F\u007F<>:"/\\|?*]/g, "_").trim().slice(0, 80) || "nexora-chat";
+  const base = title.replace(/[\u0000-\u001F\u007F<>:"/\\|?*]/g, "_").trim().slice(0, 80) || "vexora-chat";
   return `${base}.${ext}`;
 }

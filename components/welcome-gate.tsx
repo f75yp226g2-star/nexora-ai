@@ -75,7 +75,7 @@ export function WelcomeGate({ editions, guestEnabled, registrationOpen, signedIn
     <div className={`welcome-gate relative flex min-h-dvh flex-col overflow-hidden text-white transition-opacity duration-200 ${leaving ? "opacity-0" : "opacity-100"}`}>
       <div className="welcome-glow" aria-hidden />
       <header className="relative z-10 flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <span className="text-sm font-semibold tracking-[0.2em] text-white/80">NEXORA AI</span>
+        <span className="text-sm font-semibold tracking-[0.2em] text-white/80">VEXORA AI</span>
         <LanguageSelect signedIn={Boolean(signedInName)} className="welcome-select !w-auto max-w-[11rem]" />
       </header>
 

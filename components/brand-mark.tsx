@@ -18,7 +18,7 @@ export function Emblem({ size = 28, active = false }: { size?: number; active?: 
   );
 }
 
-/** Avatar shown next to assistant messages. Uses the custom icon when set; falls back to the emblem if it fails to load. */
+/** Assistant avatar (new-chat screen, admin preview). Uses the custom icon when set; falls back to the emblem if it fails to load. */
 export function AssistantAvatar({ size = 28, active = false }: { size?: number; active?: boolean }) {
   const { assistantIcon } = useContext(BrandContext);
   const [failed, setFailed] = useState(false);

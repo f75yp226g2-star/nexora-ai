@@ -1,7 +1,7 @@
 // Source dictionary. Every other locale is typed against these keys, so a
 // missing translation is a compile error (and a unit test also checks it).
 const en = {
-  "app.name": "NEXORA AI",
+  "app.name": "VEXORA AI",
   "app.tagline": "Think Beyond. Create Without Limits.",
 
   "common.save": "Save",
@@ -83,10 +83,10 @@ const en = {
   "auth.resetPassword": "Reset password",
   "auth.resetDone": "Your password was changed. You can sign in now.",
   "auth.haveAccount": "Already have an account?",
-  "auth.noAccount": "New to NEXORA AI?",
+  "auth.noAccount": "New to VEXORA AI?",
   "auth.passwordHint": "At least 10 characters, including a letter and a number.",
   "auth.verifyTitle": "Verify your email",
-  "auth.verifyHelp": "We sent a verification link to {email}. Open it to start using NEXORA AI.",
+  "auth.verifyHelp": "We sent a verification link to {email}. Open it to start using VEXORA AI.",
   "auth.verifySent": "A new verification email was sent.",
   "auth.resendVerification": "Resend verification email",
   "auth.verifySuccess": "Your email is verified.",
@@ -103,7 +103,7 @@ const en = {
   "auth.agree": "By creating an account you agree to the Terms of Service and Privacy Policy.",
   "auth.goToChat": "Go to chat",
 
-  "chat.placeholder": "Ask NEXORA AI…",
+  "chat.placeholder": "Ask VEXORA AI…",
   "chat.imagePlaceholder": "Describe the image you want to create…",
   "chat.send": "Send",
   "chat.stop": "Stop",
@@ -168,7 +168,7 @@ const en = {
   "chat.notFound": "This conversation does not exist or was deleted.",
   "chat.messageActions": "Message actions",
   "chat.you": "You",
-  "chat.assistant": "NEXORA AI",
+  "chat.assistant": "VEXORA AI",
   "chat.searchFailed": "Web search was unavailable for this answer.",
   "chat.historyTrimmed": "Earlier messages were left out because the conversation is longer than the model's context window.",
   "chat.disclaimer": "AI can make mistakes. Check important information.",
@@ -191,7 +191,7 @@ const en = {
 
   "settings.dataControls": "Data controls",
 
-  "settings.about": "About NEXORA AI",
+  "settings.about": "About VEXORA AI",
 
   "settings.voiceLanguage": "Voice Mode language",
 
@@ -217,11 +217,11 @@ const en = {
 
   "settings.safetyWellbeingTitle": "Your wellbeing",
 
-  "settings.safetyWellbeing": "NEXORA AI can make mistakes. For medical, legal or financial decisions, check with a qualified person. If you or someone else is in danger, call your local emergency number.",
+  "settings.safetyWellbeing": "VEXORA AI can make mistakes. For medical, legal or financial decisions, check with a qualified person. If you or someone else is in danger, call your local emergency number.",
 
   "settings.storageLocal": "On this device",
 
-  "settings.storageLocalHelp": "Preferences, voice choices and the offline app cache that this browser keeps for NEXORA AI.",
+  "settings.storageLocalHelp": "Preferences, voice choices and the offline app cache that this browser keeps for VEXORA AI.",
 
   "settings.storageClear": "Clear data on this device",
 
@@ -270,7 +270,7 @@ const en = {
   "settings.themeLight": "Light",
   "settings.defaultModel": "Default model",
   "settings.customInstructions": "Custom instructions",
-  "settings.customInstructionsHelp": "Tell NEXORA AI how you would like it to respond. Applied to every new message.",
+  "settings.customInstructionsHelp": "Tell VEXORA AI how you would like it to respond. Applied to every new message.",
   "settings.memoryEnabled": "Use memory",
   "settings.memoryHelp": "When on, the facts below are shared with the model in every conversation.",
   "settings.saveHistory": "Save chat history",
@@ -366,10 +366,10 @@ const en = {
   "admin.p.testChatOk": "A test message to {model} was answered.",
   "admin.p.testChatFail": "A test message to {model} failed:",
   "admin.brand.title": "Assistant icon",
-  "admin.brand.help": "Shown next to assistant replies. Upload an SVG, PNG, WebP or JPEG up to 256 KB. Without an upload, public/assets/assistant-avatar.svg (or .png) is used if present, otherwise the built-in NEXORA emblem.",
+  "admin.brand.help": "Shown on the new-chat screen. Upload an SVG, PNG, WebP or JPEG up to 256 KB. Without an upload, public/assets/assistant-avatar.svg (or .png) is used if present, otherwise the built-in VEXORA emblem.",
   "admin.brand.current": "Current icon",
   "admin.brand.custom": "Custom icon",
-  "admin.brand.default": "Built-in NEXORA emblem",
+  "admin.brand.default": "Built-in VEXORA emblem",
   "admin.brand.upload": "Upload icon",
   "admin.brand.reset": "Use default",
   "admin.p.fetchModels": "Import models from provider",
@@ -525,10 +525,10 @@ const en = {
   "errors.empty_message": "Type a message or attach a file.",
   "errors.voice_unsupported": "Voice input is not supported in this browser.",
 
-  "email.verifySubject": "Verify your NEXORA AI email",
-  "email.verifyBody": "Confirm your email address to activate your NEXORA AI account. This link expires in 24 hours.",
+  "email.verifySubject": "Verify your VEXORA AI email",
+  "email.verifyBody": "Confirm your email address to activate your VEXORA AI account. This link expires in 24 hours.",
   "email.verifyButton": "Verify email",
-  "email.resetSubject": "Reset your NEXORA AI password",
+  "email.resetSubject": "Reset your VEXORA AI password",
   "email.resetBody": "We received a request to reset your password. This link expires in 1 hour.",
   "email.resetButton": "Reset password",
   "email.ignore": "If you did not request this, you can ignore this email.",
@@ -680,9 +680,38 @@ const en = {
   "welcome.guest": "Continue as guest",
   "welcome.guestHelp": "No sign-up needed. Guest chats are temporary.",
   "admin.editions.title": "Editions",
-  "admin.editions.help": "Map each NEXORA edition to a real chat model. Editions without a model use the platform default, and users always see which model actually answers.",
+  "admin.editions.help": "Map each VEXORA edition to a real chat model. Editions without a model use the platform default, and users always see which model actually answers.",
   "admin.editions.useDefault": "Platform default model",
   "admin.s.f.guest_access": "Guest access (“Continue as guest”)",
+  "feedback.open": "Feedback / Report issue",
+  "feedback.title": "Feedback & report an issue",
+  "feedback.category": "Category",
+  "feedback.cat.bug": "Bug report",
+  "feedback.cat.ux": "UI/UX feedback",
+  "feedback.cat.response": "Response quality",
+  "feedback.cat.feature": "Feature request",
+  "feedback.comment": "Details",
+  "feedback.commentPlaceholder": "What happened? Steps to reproduce, what you expected…",
+  "feedback.tags": "Quick tags",
+  "feedback.tag.rtl_ltr": "RTL/LTR",
+  "feedback.tag.mobile_safari": "Mobile Safari",
+  "feedback.tag.streaming": "Streaming",
+  "feedback.includeDiagnostics": "Include diagnostics",
+  "feedback.diagnosticsHelp": "Page, screen size, browser and recent errors. No message text.",
+  "feedback.diagnostics": "Diagnostic details",
+  "feedback.noErrors": "No errors captured",
+  "feedback.submit": "Send report",
+  "feedback.thanks": "Thanks — your report was sent",
+  "feedback.thanksHelp": "Reference {ref}. Our team reviews every report.",
+  "chat.answeredBy": "Answered by {model}",
+  "admin.feedback": "Feedback",
+  "admin.fb.none": "No feedback yet.",
+  "admin.fb.open": "Open",
+  "admin.fb.resolved": "Resolved",
+  "admin.fb.guest": "Guest",
+  "admin.fb.markResolved": "Mark resolved",
+  "admin.fb.reopen": "Reopen",
+  "admin.fb.noDiagnostics": "Sent without diagnostics",
 };
 
 export default en;

@@ -1,7 +1,7 @@
 import type { Dict } from "./en";
 
 const he: Dict = {
-  "app.name": "NEXORA AI",
+  "app.name": "VEXORA AI",
   "app.tagline": "Think Beyond. Create Without Limits.",
 
   "common.save": "שמירה",
@@ -83,10 +83,10 @@ const he: Dict = {
   "auth.resetPassword": "איפוס סיסמה",
   "auth.resetDone": "הסיסמה שונתה. אפשר להתחבר עכשיו.",
   "auth.haveAccount": "כבר יש לך חשבון?",
-  "auth.noAccount": "חדשים ב־NEXORA AI?",
+  "auth.noAccount": "חדשים ב־VEXORA AI?",
   "auth.passwordHint": "לפחות 10 תווים, כולל אות ומספר.",
   "auth.verifyTitle": "אימות כתובת האימייל",
-  "auth.verifyHelp": "שלחנו קישור אימות אל {email}. יש לפתוח אותו כדי להתחיל להשתמש ב־NEXORA AI.",
+  "auth.verifyHelp": "שלחנו קישור אימות אל {email}. יש לפתוח אותו כדי להתחיל להשתמש ב־VEXORA AI.",
   "auth.verifySent": "נשלח אימייל אימות חדש.",
   "auth.resendVerification": "שליחה חוזרת של אימייל האימות",
   "auth.verifySuccess": "כתובת האימייל אומתה.",
@@ -103,7 +103,7 @@ const he: Dict = {
   "auth.agree": "ביצירת חשבון, הנך מסכים/ה לתנאי השירות ולמדיניות הפרטיות.",
   "auth.goToChat": "מעבר לצ׳אט",
 
-  "chat.placeholder": "שאלו את NEXORA AI…",
+  "chat.placeholder": "שאלו את VEXORA AI…",
   "chat.imagePlaceholder": "תארו את התמונה שברצונכם ליצור…",
   "chat.send": "שליחה",
   "chat.stop": "עצירה",
@@ -168,7 +168,7 @@ const he: Dict = {
   "chat.notFound": "השיחה הזו אינה קיימת או שנמחקה.",
   "chat.messageActions": "פעולות על ההודעה",
   "chat.you": "את/ה",
-  "chat.assistant": "NEXORA AI",
+  "chat.assistant": "VEXORA AI",
   "chat.searchFailed": "החיפוש באינטרנט לא היה זמין עבור תשובה זו.",
   "chat.historyTrimmed": "הודעות מוקדמות הושמטו כי השיחה ארוכה מחלון ההקשר של המודל.",
   "chat.disclaimer": "בינה מלאכותית עלולה לטעות. כדאי לבדוק מידע חשוב.",
@@ -191,7 +191,7 @@ const he: Dict = {
 
   "settings.dataControls": "בקרת נתונים",
 
-  "settings.about": "אודות NEXORA AI",
+  "settings.about": "אודות VEXORA AI",
 
   "settings.voiceLanguage": "שפת מצב הקול",
 
@@ -217,11 +217,11 @@ const he: Dict = {
 
   "settings.safetyWellbeingTitle": "הרווחה שלך",
 
-  "settings.safetyWellbeing": "NEXORA AI עלול לטעות. בהחלטות רפואיות, משפטיות או כספיות, היוועצו באדם מוסמך. אם אתם או מישהו אחר בסכנה, התקשרו למספר החירום המקומי.",
+  "settings.safetyWellbeing": "VEXORA AI עלול לטעות. בהחלטות רפואיות, משפטיות או כספיות, היוועצו באדם מוסמך. אם אתם או מישהו אחר בסכנה, התקשרו למספר החירום המקומי.",
 
   "settings.storageLocal": "במכשיר הזה",
 
-  "settings.storageLocalHelp": "העדפות, בחירות קול ומטמון לא מקוון שהדפדפן הזה שומר עבור NEXORA AI.",
+  "settings.storageLocalHelp": "העדפות, בחירות קול ומטמון לא מקוון שהדפדפן הזה שומר עבור VEXORA AI.",
 
   "settings.storageClear": "ניקוי הנתונים במכשיר הזה",
 
@@ -270,7 +270,7 @@ const he: Dict = {
   "settings.themeLight": "בהיר",
   "settings.defaultModel": "מודל ברירת מחדל",
   "settings.customInstructions": "הוראות מותאמות אישית",
-  "settings.customInstructionsHelp": "ספרו ל־NEXORA AI איך תרצו שיענה. ההוראות חלות על כל הודעה חדשה.",
+  "settings.customInstructionsHelp": "ספרו ל־VEXORA AI איך תרצו שיענה. ההוראות חלות על כל הודעה חדשה.",
   "settings.memoryEnabled": "שימוש בזיכרון",
   "settings.memoryHelp": "כשהאפשרות פעילה, העובדות שלהלן משותפות עם המודל בכל שיחה.",
   "settings.saveHistory": "שמירת היסטוריית הצ׳אטים",
@@ -366,10 +366,10 @@ const he: Dict = {
   "admin.p.testChatOk": "הודעת בדיקה אל {model} נענתה.",
   "admin.p.testChatFail": "הודעת הבדיקה אל {model} נכשלה:",
   "admin.brand.title": "סמל העוזר",
-  "admin.brand.help": "מוצג ליד תשובות העוזר. העלו SVG,‏ PNG,‏ WebP או JPEG עד 256 KB. ללא העלאה, ייעשה שימוש ב-public/assets/assistant-avatar.svg (או ‎.png) אם קיים, ואחרת בסמל NEXORA המובנה.",
+  "admin.brand.help": "מוצג במסך השיחה החדשה. העלו SVG,‏ PNG,‏ WebP או JPEG עד 256 KB. ללא העלאה, ייעשה שימוש ב-public/assets/assistant-avatar.svg (או ‎.png) אם קיים, ואחרת בסמל VEXORA המובנה.",
   "admin.brand.current": "הסמל הנוכחי",
   "admin.brand.custom": "סמל מותאם",
-  "admin.brand.default": "סמל NEXORA המובנה",
+  "admin.brand.default": "סמל VEXORA המובנה",
   "admin.brand.upload": "העלאת סמל",
   "admin.brand.reset": "שימוש בברירת המחדל",
   "admin.p.fetchModels": "ייבוא מודלים מהספק",
@@ -525,10 +525,10 @@ const he: Dict = {
   "errors.empty_message": "יש להקליד הודעה או לצרף קובץ.",
   "errors.voice_unsupported": "קלט קולי אינו נתמך בדפדפן זה.",
 
-  "email.verifySubject": "אימות כתובת האימייל שלך ב־NEXORA AI",
-  "email.verifyBody": "אשרו את כתובת האימייל כדי להפעיל את חשבון NEXORA AI. תוקף הקישור יפוג בעוד 24 שעות.",
+  "email.verifySubject": "אימות כתובת האימייל שלך ב־VEXORA AI",
+  "email.verifyBody": "אשרו את כתובת האימייל כדי להפעיל את חשבון VEXORA AI. תוקף הקישור יפוג בעוד 24 שעות.",
   "email.verifyButton": "אימות האימייל",
-  "email.resetSubject": "איפוס הסיסמה שלך ב־NEXORA AI",
+  "email.resetSubject": "איפוס הסיסמה שלך ב־VEXORA AI",
   "email.resetBody": "קיבלנו בקשה לאיפוס הסיסמה שלך. תוקף הקישור יפוג בעוד שעה.",
   "email.resetButton": "איפוס סיסמה",
   "email.ignore": "אם לא ביקשת זאת, אפשר להתעלם מהודעה זו.",
@@ -680,9 +680,38 @@ const he: Dict = {
   "welcome.guest": "המשך כאורח",
   "welcome.guestHelp": "ללא הרשמה. שיחות אורח זמניות.",
   "admin.editions.title": "גרסאות",
-  "admin.editions.help": "שייכו כל גרסת NEXORA למודל צ'אט אמיתי. גרסאות בלי מודל משתמשות בברירת המחדל, והמשתמשים תמיד רואים איזה מודל עונה בפועל.",
+  "admin.editions.help": "שייכו כל גרסת VEXORA למודל צ'אט אמיתי. גרסאות בלי מודל משתמשות בברירת המחדל, והמשתמשים תמיד רואים איזה מודל עונה בפועל.",
   "admin.editions.useDefault": "מודל ברירת המחדל של הפלטפורמה",
   "admin.s.f.guest_access": "גישת אורח („המשך כאורח”)",
+  "feedback.open": "משוב / דיווח על בעיה",
+  "feedback.title": "משוב ודיווח על בעיה",
+  "feedback.category": "קטגוריה",
+  "feedback.cat.bug": "דיווח על באג",
+  "feedback.cat.ux": "משוב על ממשק וחוויית משתמש",
+  "feedback.cat.response": "איכות התשובה",
+  "feedback.cat.feature": "בקשת תכונה",
+  "feedback.comment": "פרטים",
+  "feedback.commentPlaceholder": "מה קרה? שלבים לשחזור ומה ציפית שיקרה…",
+  "feedback.tags": "תגיות מהירות",
+  "feedback.tag.rtl_ltr": "RTL/LTR",
+  "feedback.tag.mobile_safari": "Mobile Safari",
+  "feedback.tag.streaming": "הזרמת תשובה",
+  "feedback.includeDiagnostics": "צירוף נתוני אבחון",
+  "feedback.diagnosticsHelp": "דף, גודל מסך, דפדפן ושגיאות אחרונות. ללא תוכן ההודעות.",
+  "feedback.diagnostics": "פרטי אבחון",
+  "feedback.noErrors": "לא נלכדו שגיאות",
+  "feedback.submit": "שליחת הדיווח",
+  "feedback.thanks": "תודה — הדיווח נשלח",
+  "feedback.thanksHelp": "מזהה {ref}. הצוות שלנו בודק כל דיווח.",
+  "chat.answeredBy": "ענה: {model}",
+  "admin.feedback": "משוב",
+  "admin.fb.none": "אין משוב עדיין.",
+  "admin.fb.open": "פתוח",
+  "admin.fb.resolved": "טופל",
+  "admin.fb.guest": "אורח",
+  "admin.fb.markResolved": "סימון כטופל",
+  "admin.fb.reopen": "פתיחה מחדש",
+  "admin.fb.noDiagnostics": "נשלח ללא נתוני אבחון",
 };
 
 export default he;

@@ -229,7 +229,7 @@ type EditionsData = {
   models: { id: string; name: string; provider: string }[];
 };
 
-/** Map each NEXORA edition to a real chat model, or leave it on the platform default. */
+/** Map each VEXORA edition to a real chat model, or leave it on the platform default. */
 function EditionsSection() {
   const { t, te } = useI18n();
   const { data, error, loading } = useAdminData<EditionsData>("/api/admin/editions");
@@ -263,7 +263,7 @@ function EditionsSection() {
             {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
             <div className="grid gap-3 sm:grid-cols-2">
               {EDITIONS.map((id) => (
-                <Field key={id} label={`NEXORA ${id}`}>
+                <Field key={id} label={`VEXORA ${id}`}>
                   <select className="input" value={map[id] ?? ""} onChange={(e) => setMap({ ...map, [id]: e.target.value || null })}>
                     <option value="">{t("admin.editions.useDefault")}</option>
                     {data.models.map((m) => (

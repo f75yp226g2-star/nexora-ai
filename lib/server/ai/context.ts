@@ -5,7 +5,7 @@ import type { Tone } from "@/lib/preferences";
 
 /** Platform identity. The creator credit is stated plainly so the assistant answers "who made you?" correctly. */
 export const BRAND = {
-  name: "NEXORA AI",
+  name: "VEXORA AI",
   tagline: "Think Beyond. Create Without Limits.",
   creator: "Yazan Mohammad Abu Raad",
   creatorAr: "يزن محمد أبو رعد",

@@ -1,7 +1,7 @@
 import type { Dict } from "./en";
 
 const hi: Dict = {
-  "app.name": "NEXORA AI",
+  "app.name": "VEXORA AI",
   "app.tagline": "Think Beyond. Create Without Limits.",
 
   "common.save": "सहेजें",
@@ -83,10 +83,10 @@ const hi: Dict = {
   "auth.resetPassword": "पासवर्ड रीसेट करें",
   "auth.resetDone": "आपका पासवर्ड बदल दिया गया है। अब आप साइन इन कर सकते हैं।",
   "auth.haveAccount": "पहले से खाता है?",
-  "auth.noAccount": "NEXORA AI पर नए हैं?",
+  "auth.noAccount": "VEXORA AI पर नए हैं?",
   "auth.passwordHint": "कम से कम 10 अक्षर, जिनमें एक अक्षर और एक अंक हो।",
   "auth.verifyTitle": "अपना ईमेल सत्यापित करें",
-  "auth.verifyHelp": "हमने {email} पर सत्यापन लिंक भेजा है। NEXORA AI इस्तेमाल करना शुरू करने के लिए उसे खोलें।",
+  "auth.verifyHelp": "हमने {email} पर सत्यापन लिंक भेजा है। VEXORA AI इस्तेमाल करना शुरू करने के लिए उसे खोलें।",
   "auth.verifySent": "नया सत्यापन ईमेल भेज दिया गया है।",
   "auth.resendVerification": "सत्यापन ईमेल फिर से भेजें",
   "auth.verifySuccess": "आपका ईमेल सत्यापित हो गया है।",
@@ -103,7 +103,7 @@ const hi: Dict = {
   "auth.agree": "खाता बनाकर आप सेवा की शर्तों और गोपनीयता नीति से सहमत होते हैं।",
   "auth.goToChat": "चैट पर जाएँ",
 
-  "chat.placeholder": "NEXORA AI से पूछें…",
+  "chat.placeholder": "VEXORA AI से पूछें…",
   "chat.imagePlaceholder": "जो चित्र बनाना चाहते हैं, उसका वर्णन करें…",
   "chat.send": "भेजें",
   "chat.stop": "रोकें",
@@ -168,7 +168,7 @@ const hi: Dict = {
   "chat.notFound": "यह बातचीत मौजूद नहीं है या हटा दी गई है।",
   "chat.messageActions": "संदेश कार्रवाइयाँ",
   "chat.you": "आप",
-  "chat.assistant": "NEXORA AI",
+  "chat.assistant": "VEXORA AI",
   "chat.searchFailed": "इस जवाब के लिए वेब खोज उपलब्ध नहीं थी।",
   "chat.historyTrimmed": "बातचीत मॉडल की संदर्भ सीमा से बड़ी है, इसलिए पुराने संदेश छोड़ दिए गए।",
   "chat.disclaimer": "AI गलती कर सकता है। ज़रूरी जानकारी की जाँच करें।",
@@ -191,7 +191,7 @@ const hi: Dict = {
 
   "settings.dataControls": "डेटा नियंत्रण",
 
-  "settings.about": "NEXORA AI के बारे में",
+  "settings.about": "VEXORA AI के बारे में",
 
   "settings.voiceLanguage": "वॉइस मोड की भाषा",
 
@@ -217,11 +217,11 @@ const hi: Dict = {
 
   "settings.safetyWellbeingTitle": "आपकी भलाई",
 
-  "settings.safetyWellbeing": "NEXORA AI गलती कर सकता है। चिकित्सा, कानूनी या वित्तीय फ़ैसलों के लिए किसी योग्य व्यक्ति से पूछें। अगर आप या कोई और खतरे में है, तो स्थानीय आपातकालीन नंबर पर कॉल करें।",
+  "settings.safetyWellbeing": "VEXORA AI गलती कर सकता है। चिकित्सा, कानूनी या वित्तीय फ़ैसलों के लिए किसी योग्य व्यक्ति से पूछें। अगर आप या कोई और खतरे में है, तो स्थानीय आपातकालीन नंबर पर कॉल करें।",
 
   "settings.storageLocal": "इस डिवाइस पर",
 
-  "settings.storageLocalHelp": "पसंद, आवाज़ के विकल्प और ऑफ़लाइन कैश जो यह ब्राउज़र NEXORA AI के लिए रखता है।",
+  "settings.storageLocalHelp": "पसंद, आवाज़ के विकल्प और ऑफ़लाइन कैश जो यह ब्राउज़र VEXORA AI के लिए रखता है।",
 
   "settings.storageClear": "इस डिवाइस का डेटा साफ़ करें",
 
@@ -270,7 +270,7 @@ const hi: Dict = {
   "settings.themeLight": "हल्का",
   "settings.defaultModel": "डिफ़ॉल्ट मॉडल",
   "settings.customInstructions": "कस्टम निर्देश",
-  "settings.customInstructionsHelp": "NEXORA AI को बताएँ कि आप किस तरह के जवाब चाहते हैं। हर नए संदेश पर लागू होता है।",
+  "settings.customInstructionsHelp": "VEXORA AI को बताएँ कि आप किस तरह के जवाब चाहते हैं। हर नए संदेश पर लागू होता है।",
   "settings.memoryEnabled": "मेमोरी इस्तेमाल करें",
   "settings.memoryHelp": "चालू होने पर नीचे दी गई जानकारी हर बातचीत में मॉडल के साथ साझा की जाती है।",
   "settings.saveHistory": "चैट इतिहास सहेजें",
@@ -366,10 +366,10 @@ const hi: Dict = {
   "admin.p.testChatOk": "{model} को भेजे गए परीक्षण संदेश का जवाब मिला।",
   "admin.p.testChatFail": "{model} को भेजा गया परीक्षण संदेश विफल रहा:",
   "admin.brand.title": "सहायक आइकन",
-  "admin.brand.help": "सहायक के जवाबों के पास दिखाया जाता है। 256 KB तक का SVG, PNG, WebP या JPEG अपलोड करें। अपलोड न होने पर public/assets/assistant-avatar.svg (या .png) मौजूद हो तो वह, वरना NEXORA का बिल्ट-इन प्रतीक इस्तेमाल होता है।",
+  "admin.brand.help": "नई चैट स्क्रीन पर दिखाया जाता है। 256 KB तक का SVG, PNG, WebP या JPEG अपलोड करें। अपलोड न होने पर public/assets/assistant-avatar.svg (या .png) मौजूद हो तो वह, वरना VEXORA का बिल्ट-इन प्रतीक इस्तेमाल होता है।",
   "admin.brand.current": "मौजूदा आइकन",
   "admin.brand.custom": "कस्टम आइकन",
-  "admin.brand.default": "NEXORA का बिल्ट-इन प्रतीक",
+  "admin.brand.default": "VEXORA का बिल्ट-इन प्रतीक",
   "admin.brand.upload": "आइकन अपलोड करें",
   "admin.brand.reset": "डिफ़ॉल्ट इस्तेमाल करें",
   "admin.p.fetchModels": "प्रदाता से मॉडल आयात करें",
@@ -525,10 +525,10 @@ const hi: Dict = {
   "errors.empty_message": "संदेश लिखें या फ़ाइल संलग्न करें।",
   "errors.voice_unsupported": "यह ब्राउज़र आवाज़ इनपुट का समर्थन नहीं करता।",
 
-  "email.verifySubject": "अपना NEXORA AI ईमेल सत्यापित करें",
-  "email.verifyBody": "अपना NEXORA AI खाता सक्रिय करने के लिए अपने ईमेल पते की पुष्टि करें। यह लिंक 24 घंटे में समाप्त हो जाएगा।",
+  "email.verifySubject": "अपना VEXORA AI ईमेल सत्यापित करें",
+  "email.verifyBody": "अपना VEXORA AI खाता सक्रिय करने के लिए अपने ईमेल पते की पुष्टि करें। यह लिंक 24 घंटे में समाप्त हो जाएगा।",
   "email.verifyButton": "ईमेल सत्यापित करें",
-  "email.resetSubject": "अपना NEXORA AI पासवर्ड रीसेट करें",
+  "email.resetSubject": "अपना VEXORA AI पासवर्ड रीसेट करें",
   "email.resetBody": "हमें आपका पासवर्ड रीसेट करने का अनुरोध मिला है। यह लिंक 1 घंटे में समाप्त हो जाएगा।",
   "email.resetButton": "पासवर्ड रीसेट करें",
   "email.ignore": "अगर आपने यह अनुरोध नहीं किया, तो इस ईमेल को अनदेखा कर सकते हैं।",
@@ -680,9 +680,38 @@ const hi: Dict = {
   "welcome.guest": "अतिथि के रूप में जारी रखें",
   "welcome.guestHelp": "साइन अप की ज़रूरत नहीं। अतिथि चैट अस्थायी हैं।",
   "admin.editions.title": "संस्करण",
-  "admin.editions.help": "हर NEXORA संस्करण को एक वास्तविक चैट मॉडल से जोड़ें। बिना मॉडल वाले संस्करण डिफ़ॉल्ट का उपयोग करते हैं, और उपयोगकर्ता हमेशा देखते हैं कि असल में कौन-सा मॉडल जवाब देता है।",
+  "admin.editions.help": "हर VEXORA संस्करण को एक वास्तविक चैट मॉडल से जोड़ें। बिना मॉडल वाले संस्करण डिफ़ॉल्ट का उपयोग करते हैं, और उपयोगकर्ता हमेशा देखते हैं कि असल में कौन-सा मॉडल जवाब देता है।",
   "admin.editions.useDefault": "प्लेटफ़ॉर्म का डिफ़ॉल्ट मॉडल",
   "admin.s.f.guest_access": "अतिथि प्रवेश (“अतिथि के रूप में जारी रखें”)",
+  "feedback.open": "प्रतिक्रिया / समस्या रिपोर्ट करें",
+  "feedback.title": "प्रतिक्रिया और समस्या रिपोर्ट",
+  "feedback.category": "श्रेणी",
+  "feedback.cat.bug": "बग रिपोर्ट",
+  "feedback.cat.ux": "UI/UX प्रतिक्रिया",
+  "feedback.cat.response": "उत्तर की गुणवत्ता",
+  "feedback.cat.feature": "फ़ीचर अनुरोध",
+  "feedback.comment": "विवरण",
+  "feedback.commentPlaceholder": "क्या हुआ? दोहराने के चरण और आपने क्या उम्मीद की थी…",
+  "feedback.tags": "त्वरित टैग",
+  "feedback.tag.rtl_ltr": "RTL/LTR",
+  "feedback.tag.mobile_safari": "Mobile Safari",
+  "feedback.tag.streaming": "स्ट्रीमिंग",
+  "feedback.includeDiagnostics": "निदान जानकारी जोड़ें",
+  "feedback.diagnosticsHelp": "पेज, स्क्रीन आकार, ब्राउज़र और हाल की त्रुटियाँ। संदेशों का पाठ नहीं।",
+  "feedback.diagnostics": "निदान विवरण",
+  "feedback.noErrors": "कोई त्रुटि दर्ज नहीं हुई",
+  "feedback.submit": "रिपोर्ट भेजें",
+  "feedback.thanks": "धन्यवाद — आपकी रिपोर्ट भेज दी गई",
+  "feedback.thanksHelp": "संदर्भ {ref}. हमारी टीम हर रिपोर्ट देखती है।",
+  "chat.answeredBy": "उत्तर दिया: {model}",
+  "admin.feedback": "प्रतिक्रिया",
+  "admin.fb.none": "अभी कोई प्रतिक्रिया नहीं।",
+  "admin.fb.open": "खुला",
+  "admin.fb.resolved": "हल हुआ",
+  "admin.fb.guest": "अतिथि",
+  "admin.fb.markResolved": "हल हुआ चिह्नित करें",
+  "admin.fb.reopen": "फिर से खोलें",
+  "admin.fb.noDiagnostics": "निदान के बिना भेजा गया",
 };
 
 export default hi;

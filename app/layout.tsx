@@ -8,11 +8,11 @@ import { DEFAULT_LOCALE, dirOf, isLocale, LOCALE_COOKIE, type Locale } from "@/l
 import { currentSession } from "@/lib/server/auth";
 
 export const metadata: Metadata = {
-  title: "NEXORA AI",
+  title: "VEXORA AI",
   description: "Think Beyond. Create Without Limits.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg", apple: "/icons/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "NEXORA AI", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "VEXORA AI", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

@@ -32,7 +32,7 @@ async function ask(messages: ChatMessage[]): Promise<string> {
   let chunks = 0;
   for await (const ev of googleProvider.stream({
     provider, model, messages, reasoning: false, nativeSearch: false, maxTokens: 1024, userId: "check",
-    system: "You are NEXORA AI. Always answer in the language of the user's latest message, in at most two short sentences.",
+    system: "You are VEXORA AI. Always answer in the language of the user's latest message, in at most two short sentences.",
     signal: AbortSignal.timeout(60_000),
   })) {
     if (ev.type === "text") { text += ev.text; chunks++; }

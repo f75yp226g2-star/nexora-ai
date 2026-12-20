@@ -17,7 +17,7 @@ export type ModelChoice = {
   fallbackModel: string | null;
 };
 
-/** "Model: NEXORA 3.5 · Gemini 2.5 Flash" — the accessible name of the current choice. */
+/** "Model: VEXORA 3.5 · Gemini 2.5 Flash" — the accessible name of the current choice. */
 export function useModelLabel({ editions, edition, models, modelId }: Pick<ModelChoice, "editions" | "edition" | "models" | "modelId">) {
   const { t } = useI18n();
   const model = models.find((m) => m.id === modelId);

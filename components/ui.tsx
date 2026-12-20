@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "./i18n-provider";
 import { Icon } from "./icons";
@@ -50,10 +50,23 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
 export type MenuItem = { label: string; onSelect: () => void; danger?: boolean; icon?: React.ReactNode } | "separator";
 
 /** Dropdown menu with keyboard support (arrows, Enter, Escape). */
-export function Menu({ label, items, trigger, align = "end", up, triggerClassName = "", className = "" }: { label: string; items: MenuItem[]; trigger: React.ReactNode; align?: "start" | "end"; up?: boolean; triggerClassName?: string; className?: string }) {
+export function Menu({ label, items, trigger, align = "end", up, triggerClassName = "", className = "", note }: { label: string; items: MenuItem[]; trigger: React.ReactNode; align?: "start" | "end"; up?: boolean; triggerClassName?: string; className?: string; /** Read-only line shown at the top of the open menu. */ note?: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [shift, setShift] = useState(0);
+  // Keep the open menu inside the viewport (small phones, RTL): nudge it sideways if needed.
+  useLayoutEffect(() => {
+    if (!open) return setShift(0);
+    const el = menuRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const margin = 8;
+    if (r.right > vw - margin) setShift(vw - margin - r.right);
+    else if (r.left < margin) setShift(margin - r.left);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
@@ -75,7 +88,8 @@ export function Menu({ label, items, trigger, align = "end", up, triggerClassNam
         {trigger}
       </button>
       {open && (
-        <div role="menu" className={`absolute z-40 min-w-48 max-w-[calc(100vw-1.5rem)] rounded-xl border border-line bg-elev p-1 shadow-xl ${align === "end" ? "end-0" : "start-0"} ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
+        <div ref={menuRef} role="menu" style={shift ? { transform: `translateX(${shift}px)` } : undefined} className={`absolute z-40 min-w-48 max-w-[calc(100vw-1.5rem)] rounded-xl border border-line bg-elev p-1 shadow-xl ${align === "end" ? "end-0" : "start-0"} ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
+          {note && <div className="break-words px-3 pb-1.5 pt-1 text-xs text-subtle" role="presentation" dir="auto">{note}</div>}
           {items.map((it, i) =>
             it === "separator" ? (
               <div key={i} className="my-1 h-px bg-line" role="separator" />

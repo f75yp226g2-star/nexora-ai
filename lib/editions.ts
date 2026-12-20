@@ -1,5 +1,5 @@
 /**
- * NEXORA editions shown in the edition selector. To add a future edition, append an id
+ * VEXORA editions shown in the edition selector. To add a future edition, append an id
  * here (and, optionally, map it to a model in Admin → Settings → Editions). An edition
  * is a label the user picks; what actually answers is always a real, configured model:
  * either the one an admin mapped to the edition, or the platform default (shown as a

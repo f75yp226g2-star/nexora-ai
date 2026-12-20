@@ -21,11 +21,12 @@ export const GET = route({ auth: "user", verified: false }, async ({ session }) 
     memories: await many(tx, "SELECT content, created_at FROM memories ORDER BY created_at"),
     usage: await many(tx, "SELECT kind, model_label, tokens_in, tokens_out, created_at FROM usage_events WHERE user_id = $1 ORDER BY created_at", [session.user.id]),
     reports: await many(tx, "SELECT reason, details, status, created_at FROM abuse_reports WHERE reporter_id = $1", [session.user.id]),
+    feedback: await many(tx, "SELECT category, comment, tags, diagnostics, status, created_at FROM feedback_reports WHERE user_id = $1 ORDER BY created_at", [session.user.id]),
   }));
   return new Response(JSON.stringify(data, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="nexora-export-${new Date().toISOString().slice(0, 10)}.json"`,
+      "Content-Disposition": `attachment; filename="vexora-export-${new Date().toISOString().slice(0, 10)}.json"`,
     },
   });
 });

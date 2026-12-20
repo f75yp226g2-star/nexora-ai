@@ -1,7 +1,7 @@
 import type { Dict } from "./en";
 
 const tr: Dict = {
-  "app.name": "NEXORA AI",
+  "app.name": "VEXORA AI",
   "app.tagline": "Think Beyond. Create Without Limits.",
 
   "common.save": "Kaydet",
@@ -83,10 +83,10 @@ const tr: Dict = {
   "auth.resetPassword": "Parolayı sıfırla",
   "auth.resetDone": "Parolanız değiştirildi. Artık giriş yapabilirsiniz.",
   "auth.haveAccount": "Zaten hesabınız var mı?",
-  "auth.noAccount": "NEXORA AI'da yeni misiniz?",
+  "auth.noAccount": "VEXORA AI'da yeni misiniz?",
   "auth.passwordHint": "En az 10 karakter; bir harf ve bir rakam içermeli.",
   "auth.verifyTitle": "E-postanızı doğrulayın",
-  "auth.verifyHelp": "{email} adresine bir doğrulama bağlantısı gönderdik. NEXORA AI'ı kullanmaya başlamak için bağlantıyı açın.",
+  "auth.verifyHelp": "{email} adresine bir doğrulama bağlantısı gönderdik. VEXORA AI'ı kullanmaya başlamak için bağlantıyı açın.",
   "auth.verifySent": "Yeni bir doğrulama e-postası gönderildi.",
   "auth.resendVerification": "Doğrulama e-postasını yeniden gönder",
   "auth.verifySuccess": "E-postanız doğrulandı.",
@@ -103,7 +103,7 @@ const tr: Dict = {
   "auth.agree": "Hesap oluşturarak Hizmet Koşulları'nı ve Gizlilik Politikası'nı kabul etmiş olursunuz.",
   "auth.goToChat": "Sohbetlere git",
 
-  "chat.placeholder": "NEXORA AI'a sorun…",
+  "chat.placeholder": "VEXORA AI'a sorun…",
   "chat.imagePlaceholder": "Oluşturmak istediğiniz görseli tarif edin…",
   "chat.send": "Gönder",
   "chat.stop": "Durdur",
@@ -168,7 +168,7 @@ const tr: Dict = {
   "chat.notFound": "Bu sohbet mevcut değil ya da silinmiş.",
   "chat.messageActions": "Mesaj işlemleri",
   "chat.you": "Siz",
-  "chat.assistant": "NEXORA AI",
+  "chat.assistant": "VEXORA AI",
   "chat.searchFailed": "Bu yanıt için web araması kullanılamadı.",
   "chat.historyTrimmed": "Sohbet modelin bağlam penceresini aştığı için eski mesajlar çıkarıldı.",
   "chat.disclaimer": "Yapay zekâ hata yapabilir. Önemli bilgileri doğrulayın.",
@@ -191,7 +191,7 @@ const tr: Dict = {
 
   "settings.dataControls": "Veri kontrolleri",
 
-  "settings.about": "NEXORA AI hakkında",
+  "settings.about": "VEXORA AI hakkında",
 
   "settings.voiceLanguage": "Sesli mod dili",
 
@@ -217,11 +217,11 @@ const tr: Dict = {
 
   "settings.safetyWellbeingTitle": "Esenliğiniz",
 
-  "settings.safetyWellbeing": "NEXORA AI hata yapabilir. Tıbbi, hukuki veya finansal kararlar için uzman birine danışın. Siz veya bir başkası tehlikedeyse yerel acil durum numarasını arayın.",
+  "settings.safetyWellbeing": "VEXORA AI hata yapabilir. Tıbbi, hukuki veya finansal kararlar için uzman birine danışın. Siz veya bir başkası tehlikedeyse yerel acil durum numarasını arayın.",
 
   "settings.storageLocal": "Bu cihazda",
 
-  "settings.storageLocalHelp": "Bu tarayıcının NEXORA AI için sakladığı tercihler, ses seçimleri ve çevrimdışı önbellek.",
+  "settings.storageLocalHelp": "Bu tarayıcının VEXORA AI için sakladığı tercihler, ses seçimleri ve çevrimdışı önbellek.",
 
   "settings.storageClear": "Bu cihazdaki verileri temizle",
 
@@ -270,7 +270,7 @@ const tr: Dict = {
   "settings.themeLight": "Açık",
   "settings.defaultModel": "Varsayılan model",
   "settings.customInstructions": "Özel talimatlar",
-  "settings.customInstructionsHelp": "NEXORA AI'ın nasıl yanıt vermesini istediğinizi belirtin. Her yeni mesaja uygulanır.",
+  "settings.customInstructionsHelp": "VEXORA AI'ın nasıl yanıt vermesini istediğinizi belirtin. Her yeni mesaja uygulanır.",
   "settings.memoryEnabled": "Belleği kullan",
   "settings.memoryHelp": "Açıkken aşağıdaki bilgiler her sohbette modelle paylaşılır.",
   "settings.saveHistory": "Sohbet geçmişini kaydet",
@@ -366,10 +366,10 @@ const tr: Dict = {
   "admin.p.testChatOk": "{model} modeline gönderilen test mesajı yanıtlandı.",
   "admin.p.testChatFail": "{model} modeline gönderilen test mesajı başarısız oldu:",
   "admin.brand.title": "Asistan simgesi",
-  "admin.brand.help": "Asistan yanıtlarının yanında gösterilir. En fazla 256 KB'lık bir SVG, PNG, WebP veya JPEG yükleyin. Yükleme yoksa, varsa public/assets/assistant-avatar.svg (veya .png), yoksa yerleşik NEXORA amblemi kullanılır.",
+  "admin.brand.help": "Yeni sohbet ekranında gösterilir. En fazla 256 KB'lık bir SVG, PNG, WebP veya JPEG yükleyin. Yükleme yoksa, varsa public/assets/assistant-avatar.svg (veya .png), yoksa yerleşik VEXORA amblemi kullanılır.",
   "admin.brand.current": "Geçerli simge",
   "admin.brand.custom": "Özel simge",
-  "admin.brand.default": "Yerleşik NEXORA amblemi",
+  "admin.brand.default": "Yerleşik VEXORA amblemi",
   "admin.brand.upload": "Simge yükle",
   "admin.brand.reset": "Varsayılanı kullan",
   "admin.p.fetchModels": "Sağlayıcıdan modelleri içe aktar",
@@ -525,10 +525,10 @@ const tr: Dict = {
   "errors.empty_message": "Bir mesaj yazın veya dosya ekleyin.",
   "errors.voice_unsupported": "Bu tarayıcı sesli girişi desteklemiyor.",
 
-  "email.verifySubject": "NEXORA AI e-postanızı doğrulayın",
-  "email.verifyBody": "NEXORA AI hesabınızı etkinleştirmek için e-posta adresinizi onaylayın. Bu bağlantının süresi 24 saat içinde dolar.",
+  "email.verifySubject": "VEXORA AI e-postanızı doğrulayın",
+  "email.verifyBody": "VEXORA AI hesabınızı etkinleştirmek için e-posta adresinizi onaylayın. Bu bağlantının süresi 24 saat içinde dolar.",
   "email.verifyButton": "E-postayı doğrula",
-  "email.resetSubject": "NEXORA AI parolanızı sıfırlayın",
+  "email.resetSubject": "VEXORA AI parolanızı sıfırlayın",
   "email.resetBody": "Parolanızı sıfırlamak için bir istek aldık. Bu bağlantının süresi 1 saat içinde dolar.",
   "email.resetButton": "Parolayı sıfırla",
   "email.ignore": "Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.",
@@ -680,9 +680,38 @@ const tr: Dict = {
   "welcome.guest": "Misafir olarak devam et",
   "welcome.guestHelp": "Kayıt gerekmez. Misafir sohbetleri geçicidir.",
   "admin.editions.title": "Sürümler",
-  "admin.editions.help": "Her NEXORA sürümünü gerçek bir sohbet modeline bağlayın. Modeli olmayan sürümler varsayılanı kullanır; kullanıcılar her zaman gerçekte hangi modelin yanıt verdiğini görür.",
+  "admin.editions.help": "Her VEXORA sürümünü gerçek bir sohbet modeline bağlayın. Modeli olmayan sürümler varsayılanı kullanır; kullanıcılar her zaman gerçekte hangi modelin yanıt verdiğini görür.",
   "admin.editions.useDefault": "Platform varsayılan modeli",
   "admin.s.f.guest_access": "Misafir erişimi (“Misafir olarak devam et”)",
+  "feedback.open": "Geri bildirim / Sorun bildir",
+  "feedback.title": "Geri bildirim ve sorun bildirme",
+  "feedback.category": "Kategori",
+  "feedback.cat.bug": "Hata bildirimi",
+  "feedback.cat.ux": "Arayüz/UX geri bildirimi",
+  "feedback.cat.response": "Yanıt kalitesi",
+  "feedback.cat.feature": "Özellik isteği",
+  "feedback.comment": "Ayrıntılar",
+  "feedback.commentPlaceholder": "Ne oldu? Yeniden oluşturma adımları ve ne beklediğiniz…",
+  "feedback.tags": "Hızlı etiketler",
+  "feedback.tag.rtl_ltr": "RTL/LTR",
+  "feedback.tag.mobile_safari": "Mobile Safari",
+  "feedback.tag.streaming": "Akış",
+  "feedback.includeDiagnostics": "Tanılama bilgisi ekle",
+  "feedback.diagnosticsHelp": "Sayfa, ekran boyutu, tarayıcı ve son hatalar. Mesaj metni yok.",
+  "feedback.diagnostics": "Tanılama ayrıntıları",
+  "feedback.noErrors": "Yakalanan hata yok",
+  "feedback.submit": "Raporu gönder",
+  "feedback.thanks": "Teşekkürler — raporunuz gönderildi",
+  "feedback.thanksHelp": "Referans {ref}. Ekibimiz her raporu inceler.",
+  "chat.answeredBy": "Yanıtlayan: {model}",
+  "admin.feedback": "Geri bildirim",
+  "admin.fb.none": "Henüz geri bildirim yok.",
+  "admin.fb.open": "Açık",
+  "admin.fb.resolved": "Çözüldü",
+  "admin.fb.guest": "Misafir",
+  "admin.fb.markResolved": "Çözüldü olarak işaretle",
+  "admin.fb.reopen": "Yeniden aç",
+  "admin.fb.noDiagnostics": "Tanılama olmadan gönderildi",
 };
 
 export default tr;

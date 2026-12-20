@@ -30,6 +30,8 @@ type Props = {
   onClose: () => void;
   onCollapse: () => void;
   onOpenSettings: (page?: SettingsPage) => void;
+  /** Open the Feedback / Report issue sheet. */
+  onFeedback: () => void;
 };
 
 function bucket(d: Date, now: Date): DictKey {
@@ -121,7 +123,7 @@ export function Sidebar(p: Props) {
         )}
       </div>
 
-      {/* Shortcuts: only sections that exist in NEXORA. */}
+      {/* Shortcuts: only sections that exist in VEXORA. */}
       {!searching && (
         <div className="shrink-0 space-y-0.5 px-2">
           {p.onImages && (
@@ -131,6 +133,9 @@ export function Sidebar(p: Props) {
           )}
           <button type="button" className={nav} onClick={() => p.onOpenSettings("personalization")}>
             <Icon.Sliders size={20} className="shrink-0 text-fg/75" /> {t("nav.customize")}
+          </button>
+          <button type="button" className={nav} onClick={p.onFeedback} data-testid="sidebar-feedback">
+            <Icon.Feedback size={20} className="shrink-0 text-fg/75" /> {t("feedback.open")}
           </button>
           <button type="button" className={`${nav} ${p.archivedView ? "bg-hover" : ""}`} onClick={p.onToggleArchived} aria-pressed={p.archivedView}>
             <Icon.Archive size={20} className="shrink-0 text-fg/75" /> {p.archivedView ? t("common.back") : t("nav.archived")}

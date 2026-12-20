@@ -8,7 +8,7 @@ import { ModelOptions, useModelLabel, type ModelChoice } from "./model-picker";
 type ExportItem = { label: string; onSelect: () => void };
 
 /**
- * The header's "•••" menu: model / edition (NEXORA 3.5 …), temporary chat and export.
+ * The header's "•••" menu: model / edition (VEXORA 3.5 …), temporary chat and export.
  * Model choice opens as a second page inside the same popover, like the mobile apps.
  */
 export function ChatOptions({ choice, showModel, modelDisabled, temporary, exports }: {

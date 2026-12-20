@@ -1,7 +1,7 @@
 import type { Dict } from "./en";
 
 const ja: Dict = {
-  "app.name": "NEXORA AI",
+  "app.name": "VEXORA AI",
   "app.tagline": "Think Beyond. Create Without Limits.",
 
   "common.save": "保存",
@@ -83,10 +83,10 @@ const ja: Dict = {
   "auth.resetPassword": "パスワードを再設定",
   "auth.resetDone": "パスワードを変更しました。ログインできます。",
   "auth.haveAccount": "アカウントをお持ちですか？",
-  "auth.noAccount": "NEXORA AI は初めてですか？",
+  "auth.noAccount": "VEXORA AI は初めてですか？",
   "auth.passwordHint": "10 文字以上で、英字と数字を含めてください。",
   "auth.verifyTitle": "メールアドレスを確認",
-  "auth.verifyHelp": "{email} に確認リンクを送信しました。リンクを開くと NEXORA AI を使い始められます。",
+  "auth.verifyHelp": "{email} に確認リンクを送信しました。リンクを開くと VEXORA AI を使い始められます。",
   "auth.verifySent": "新しい確認メールを送信しました。",
   "auth.resendVerification": "確認メールを再送信",
   "auth.verifySuccess": "メールアドレスが確認されました。",
@@ -103,7 +103,7 @@ const ja: Dict = {
   "auth.agree": "アカウントを作成すると、利用規約とプライバシーポリシーに同意したものとみなされます。",
   "auth.goToChat": "チャットへ",
 
-  "chat.placeholder": "NEXORA AI に質問…",
+  "chat.placeholder": "VEXORA AI に質問…",
   "chat.imagePlaceholder": "作成したい画像を説明してください…",
   "chat.send": "送信",
   "chat.stop": "停止",
@@ -168,7 +168,7 @@ const ja: Dict = {
   "chat.notFound": "この会話は存在しないか、削除されています。",
   "chat.messageActions": "メッセージの操作",
   "chat.you": "あなた",
-  "chat.assistant": "NEXORA AI",
+  "chat.assistant": "VEXORA AI",
   "chat.searchFailed": "この回答ではウェブ検索を利用できませんでした。",
   "chat.historyTrimmed": "会話がモデルのコンテキストウィンドウを超えたため、古いメッセージは省略されました。",
   "chat.disclaimer": "AI は間違えることがあります。重要な情報は確認してください。",
@@ -191,7 +191,7 @@ const ja: Dict = {
 
   "settings.dataControls": "データコントロール",
 
-  "settings.about": "NEXORA AI について",
+  "settings.about": "VEXORA AI について",
 
   "settings.voiceLanguage": "音声モードの言語",
 
@@ -217,11 +217,11 @@ const ja: Dict = {
 
   "settings.safetyWellbeingTitle": "あなたのウェルビーイング",
 
-  "settings.safetyWellbeing": "NEXORA AI は間違えることがあります。医療・法律・金融に関する判断は専門家に相談してください。あなたや誰かが危険な状況にある場合は、地域の緊急通報番号に電話してください。",
+  "settings.safetyWellbeing": "VEXORA AI は間違えることがあります。医療・法律・金融に関する判断は専門家に相談してください。あなたや誰かが危険な状況にある場合は、地域の緊急通報番号に電話してください。",
 
   "settings.storageLocal": "この端末",
 
-  "settings.storageLocalHelp": "このブラウザが NEXORA AI 用に保存している設定、音声の選択、オフライン用キャッシュです。",
+  "settings.storageLocalHelp": "このブラウザが VEXORA AI 用に保存している設定、音声の選択、オフライン用キャッシュです。",
 
   "settings.storageClear": "この端末のデータを消去",
 
@@ -270,7 +270,7 @@ const ja: Dict = {
   "settings.themeLight": "ライト",
   "settings.defaultModel": "デフォルトのモデル",
   "settings.customInstructions": "カスタム指示",
-  "settings.customInstructionsHelp": "NEXORA AI にどのように回答してほしいかを伝えます。新しいメッセージごとに適用されます。",
+  "settings.customInstructionsHelp": "VEXORA AI にどのように回答してほしいかを伝えます。新しいメッセージごとに適用されます。",
   "settings.memoryEnabled": "メモリを使用",
   "settings.memoryHelp": "オンにすると、以下の情報がすべての会話でモデルに共有されます。",
   "settings.saveHistory": "チャット履歴を保存",
@@ -366,10 +366,10 @@ const ja: Dict = {
   "admin.p.testChatOk": "{model} へのテストメッセージに応答がありました。",
   "admin.p.testChatFail": "{model} へのテストメッセージが失敗しました：",
   "admin.brand.title": "アシスタントのアイコン",
-  "admin.brand.help": "アシスタントの返信の横に表示されます。256 KB 以下の SVG・PNG・WebP・JPEG をアップロードしてください。アップロードがない場合は public/assets/assistant-avatar.svg（または .png）があればそれを、なければ内蔵の NEXORA エンブレムを使います。",
+  "admin.brand.help": "新しいチャット画面に表示されます。256 KB 以下の SVG・PNG・WebP・JPEG をアップロードしてください。アップロードがない場合は public/assets/assistant-avatar.svg（または .png）があればそれを、なければ内蔵の VEXORA エンブレムを使います。",
   "admin.brand.current": "現在のアイコン",
   "admin.brand.custom": "カスタムアイコン",
-  "admin.brand.default": "内蔵の NEXORA エンブレム",
+  "admin.brand.default": "内蔵の VEXORA エンブレム",
   "admin.brand.upload": "アイコンをアップロード",
   "admin.brand.reset": "デフォルトに戻す",
   "admin.p.fetchModels": "プロバイダーからモデルを取り込む",
@@ -525,10 +525,10 @@ const ja: Dict = {
   "errors.empty_message": "メッセージを入力するか、ファイルを添付してください。",
   "errors.voice_unsupported": "このブラウザは音声入力に対応していません。",
 
-  "email.verifySubject": "NEXORA AI のメールアドレスを確認してください",
-  "email.verifyBody": "NEXORA AI アカウントを有効にするため、メールアドレスを確認してください。このリンクの有効期限は 24 時間です。",
+  "email.verifySubject": "VEXORA AI のメールアドレスを確認してください",
+  "email.verifyBody": "VEXORA AI アカウントを有効にするため、メールアドレスを確認してください。このリンクの有効期限は 24 時間です。",
   "email.verifyButton": "メールアドレスを確認",
-  "email.resetSubject": "NEXORA AI のパスワード再設定",
+  "email.resetSubject": "VEXORA AI のパスワード再設定",
   "email.resetBody": "パスワード再設定のリクエストを受け付けました。このリンクの有効期限は 1 時間です。",
   "email.resetButton": "パスワードを再設定",
   "email.ignore": "心当たりがない場合は、このメールを無視してください。",
@@ -680,9 +680,38 @@ const ja: Dict = {
   "welcome.guest": "ゲストとして続行",
   "welcome.guestHelp": "登録不要。ゲストのチャットは一時的です。",
   "admin.editions.title": "エディション",
-  "admin.editions.help": "各 NEXORA エディションを実際のチャットモデルに割り当てます。モデル未設定のエディションは既定のモデルを使い、ユーザーには実際に応答するモデルが常に表示されます。",
+  "admin.editions.help": "各 VEXORA エディションを実際のチャットモデルに割り当てます。モデル未設定のエディションは既定のモデルを使い、ユーザーには実際に応答するモデルが常に表示されます。",
   "admin.editions.useDefault": "プラットフォーム既定のモデル",
   "admin.s.f.guest_access": "ゲストアクセス（「ゲストとして続行」）",
+  "feedback.open": "フィードバック / 問題を報告",
+  "feedback.title": "フィードバックと問題の報告",
+  "feedback.category": "カテゴリ",
+  "feedback.cat.bug": "バグ報告",
+  "feedback.cat.ux": "UI/UX のフィードバック",
+  "feedback.cat.response": "回答の品質",
+  "feedback.cat.feature": "機能リクエスト",
+  "feedback.comment": "詳細",
+  "feedback.commentPlaceholder": "何が起きましたか？再現手順と期待した動作…",
+  "feedback.tags": "クイックタグ",
+  "feedback.tag.rtl_ltr": "RTL/LTR",
+  "feedback.tag.mobile_safari": "Mobile Safari",
+  "feedback.tag.streaming": "ストリーミング",
+  "feedback.includeDiagnostics": "診断情報を添付",
+  "feedback.diagnosticsHelp": "ページ、画面サイズ、ブラウザ、最近のエラー。メッセージ本文は含みません。",
+  "feedback.diagnostics": "診断の詳細",
+  "feedback.noErrors": "記録されたエラーはありません",
+  "feedback.submit": "報告を送信",
+  "feedback.thanks": "ありがとうございます。報告を送信しました",
+  "feedback.thanksHelp": "参照番号 {ref}。チームがすべての報告を確認します。",
+  "chat.answeredBy": "回答モデル: {model}",
+  "admin.feedback": "フィードバック",
+  "admin.fb.none": "フィードバックはまだありません。",
+  "admin.fb.open": "未対応",
+  "admin.fb.resolved": "解決済み",
+  "admin.fb.guest": "ゲスト",
+  "admin.fb.markResolved": "解決済みにする",
+  "admin.fb.reopen": "再オープン",
+  "admin.fb.noDiagnostics": "診断情報なしで送信",
 };
 
 export default ja;

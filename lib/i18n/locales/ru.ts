@@ -1,7 +1,7 @@
 import type { Dict } from "./en";
 
 const ru: Dict = {
-  "app.name": "NEXORA AI",
+  "app.name": "VEXORA AI",
   "app.tagline": "Think Beyond. Create Without Limits.",
 
   "common.save": "Сохранить",
@@ -83,10 +83,10 @@ const ru: Dict = {
   "auth.resetPassword": "Сбросить пароль",
   "auth.resetDone": "Пароль изменён. Теперь можно войти.",
   "auth.haveAccount": "Уже есть аккаунт?",
-  "auth.noAccount": "Впервые в NEXORA AI?",
+  "auth.noAccount": "Впервые в VEXORA AI?",
   "auth.passwordHint": "Не менее 10 символов, включая букву и цифру.",
   "auth.verifyTitle": "Подтвердите эл. почту",
-  "auth.verifyHelp": "Мы отправили ссылку для подтверждения на {email}. Откройте её, чтобы начать пользоваться NEXORA AI.",
+  "auth.verifyHelp": "Мы отправили ссылку для подтверждения на {email}. Откройте её, чтобы начать пользоваться VEXORA AI.",
   "auth.verifySent": "Новое письмо для подтверждения отправлено.",
   "auth.resendVerification": "Отправить письмо ещё раз",
   "auth.verifySuccess": "Ваш адрес эл. почты подтверждён.",
@@ -103,7 +103,7 @@ const ru: Dict = {
   "auth.agree": "Создавая аккаунт, вы принимаете Условия использования и Политику конфиденциальности.",
   "auth.goToChat": "Перейти к чатам",
 
-  "chat.placeholder": "Спросите NEXORA AI…",
+  "chat.placeholder": "Спросите VEXORA AI…",
   "chat.imagePlaceholder": "Опишите изображение, которое хотите создать…",
   "chat.send": "Отправить",
   "chat.stop": "Остановить",
@@ -168,7 +168,7 @@ const ru: Dict = {
   "chat.notFound": "Этот разговор не существует или был удалён.",
   "chat.messageActions": "Действия с сообщением",
   "chat.you": "Вы",
-  "chat.assistant": "NEXORA AI",
+  "chat.assistant": "VEXORA AI",
   "chat.searchFailed": "Поиск в интернете для этого ответа был недоступен.",
   "chat.historyTrimmed": "Старые сообщения опущены, так как разговор превышает окно контекста модели.",
   "chat.disclaimer": "ИИ может ошибаться. Проверяйте важную информацию.",
@@ -191,7 +191,7 @@ const ru: Dict = {
 
   "settings.dataControls": "Управление данными",
 
-  "settings.about": "О NEXORA AI",
+  "settings.about": "О VEXORA AI",
 
   "settings.voiceLanguage": "Язык голосового режима",
 
@@ -217,11 +217,11 @@ const ru: Dict = {
 
   "settings.safetyWellbeingTitle": "Ваше благополучие",
 
-  "settings.safetyWellbeing": "NEXORA AI может ошибаться. По медицинским, юридическим или финансовым вопросам советуйтесь со специалистом. Если вы или кто-то другой в опасности, позвоните по местному номеру экстренной помощи.",
+  "settings.safetyWellbeing": "VEXORA AI может ошибаться. По медицинским, юридическим или финансовым вопросам советуйтесь со специалистом. Если вы или кто-то другой в опасности, позвоните по местному номеру экстренной помощи.",
 
   "settings.storageLocal": "На этом устройстве",
 
-  "settings.storageLocalHelp": "Настройки, выбор голоса и офлайн-кэш, которые этот браузер хранит для NEXORA AI.",
+  "settings.storageLocalHelp": "Настройки, выбор голоса и офлайн-кэш, которые этот браузер хранит для VEXORA AI.",
 
   "settings.storageClear": "Очистить данные на этом устройстве",
 
@@ -270,7 +270,7 @@ const ru: Dict = {
   "settings.themeLight": "Светлая",
   "settings.defaultModel": "Модель по умолчанию",
   "settings.customInstructions": "Пользовательские инструкции",
-  "settings.customInstructionsHelp": "Расскажите NEXORA AI, как вам удобнее получать ответы. Применяется к каждому новому сообщению.",
+  "settings.customInstructionsHelp": "Расскажите VEXORA AI, как вам удобнее получать ответы. Применяется к каждому новому сообщению.",
   "settings.memoryEnabled": "Использовать память",
   "settings.memoryHelp": "Если включено, сведения ниже передаются модели в каждом разговоре.",
   "settings.saveHistory": "Сохранять историю чатов",
@@ -366,10 +366,10 @@ const ru: Dict = {
   "admin.p.testChatOk": "Тестовое сообщение для {model} получило ответ.",
   "admin.p.testChatFail": "Тестовое сообщение для {model} не прошло:",
   "admin.brand.title": "Значок ассистента",
-  "admin.brand.help": "Показывается рядом с ответами ассистента. Загрузите SVG, PNG, WebP или JPEG до 256 КБ. Без загрузки используется public/assets/assistant-avatar.svg (или .png), если он есть, иначе встроенная эмблема NEXORA.",
+  "admin.brand.help": "Показывается на экране нового чата. Загрузите SVG, PNG, WebP или JPEG до 256 КБ. Без загрузки используется public/assets/assistant-avatar.svg (или .png), если он есть, иначе встроенная эмблема VEXORA.",
   "admin.brand.current": "Текущий значок",
   "admin.brand.custom": "Свой значок",
-  "admin.brand.default": "Встроенная эмблема NEXORA",
+  "admin.brand.default": "Встроенная эмблема VEXORA",
   "admin.brand.upload": "Загрузить значок",
   "admin.brand.reset": "По умолчанию",
   "admin.p.fetchModels": "Импортировать модели провайдера",
@@ -525,10 +525,10 @@ const ru: Dict = {
   "errors.empty_message": "Введите сообщение или прикрепите файл.",
   "errors.voice_unsupported": "Этот браузер не поддерживает голосовой ввод.",
 
-  "email.verifySubject": "Подтвердите адрес эл. почты для NEXORA AI",
-  "email.verifyBody": "Подтвердите адрес эл. почты, чтобы активировать аккаунт NEXORA AI. Ссылка действует 24 часа.",
+  "email.verifySubject": "Подтвердите адрес эл. почты для VEXORA AI",
+  "email.verifyBody": "Подтвердите адрес эл. почты, чтобы активировать аккаунт VEXORA AI. Ссылка действует 24 часа.",
   "email.verifyButton": "Подтвердить адрес",
-  "email.resetSubject": "Сброс пароля NEXORA AI",
+  "email.resetSubject": "Сброс пароля VEXORA AI",
   "email.resetBody": "Мы получили запрос на сброс вашего пароля. Ссылка действует 1 час.",
   "email.resetButton": "Сбросить пароль",
   "email.ignore": "Если вы этого не запрашивали, просто проигнорируйте это письмо.",
@@ -680,9 +680,38 @@ const ru: Dict = {
   "welcome.guest": "Продолжить как гость",
   "welcome.guestHelp": "Без регистрации. Гостевые чаты временные.",
   "admin.editions.title": "Редакции",
-  "admin.editions.help": "Сопоставьте каждой редакции NEXORA реальную модель чата. Редакции без модели используют модель по умолчанию, и пользователи всегда видят, какая модель отвечает на самом деле.",
+  "admin.editions.help": "Сопоставьте каждой редакции VEXORA реальную модель чата. Редакции без модели используют модель по умолчанию, и пользователи всегда видят, какая модель отвечает на самом деле.",
   "admin.editions.useDefault": "Модель по умолчанию",
   "admin.s.f.guest_access": "Гостевой доступ («Продолжить как гость»)",
+  "feedback.open": "Отзыв / Сообщить о проблеме",
+  "feedback.title": "Отзыв и сообщение о проблеме",
+  "feedback.category": "Категория",
+  "feedback.cat.bug": "Сообщение об ошибке",
+  "feedback.cat.ux": "Отзыв об интерфейсе",
+  "feedback.cat.response": "Качество ответа",
+  "feedback.cat.feature": "Запрос функции",
+  "feedback.comment": "Подробности",
+  "feedback.commentPlaceholder": "Что произошло? Шаги для воспроизведения и что вы ожидали…",
+  "feedback.tags": "Быстрые метки",
+  "feedback.tag.rtl_ltr": "RTL/LTR",
+  "feedback.tag.mobile_safari": "Mobile Safari",
+  "feedback.tag.streaming": "Потоковый вывод",
+  "feedback.includeDiagnostics": "Приложить диагностику",
+  "feedback.diagnosticsHelp": "Страница, размер экрана, браузер и последние ошибки. Без текста сообщений.",
+  "feedback.diagnostics": "Данные диагностики",
+  "feedback.noErrors": "Ошибок не зафиксировано",
+  "feedback.submit": "Отправить",
+  "feedback.thanks": "Спасибо — сообщение отправлено",
+  "feedback.thanksHelp": "Номер {ref}. Наша команда рассматривает каждое сообщение.",
+  "chat.answeredBy": "Ответила модель {model}",
+  "admin.feedback": "Отзывы",
+  "admin.fb.none": "Отзывов пока нет.",
+  "admin.fb.open": "Открыт",
+  "admin.fb.resolved": "Решён",
+  "admin.fb.guest": "Гость",
+  "admin.fb.markResolved": "Отметить решённым",
+  "admin.fb.reopen": "Открыть снова",
+  "admin.fb.noDiagnostics": "Отправлено без диагностики",
 };
 
 export default ru;

@@ -73,6 +73,19 @@ honestly. Report vulnerabilities privately to the operator of your deployment.
   - Guests cannot set a password, enable MFA, or use password-based deletion.
   - Guest creation is rate-limited per IP.
 - `message_feedback` has an owner-only RLS policy, plus read access for staff.
+- In-app *Feedback / Report issue* (`feedback_reports`, migration 006):
+  - RLS: a user can insert and read only their own rows; staff (moderator, admin) can read and
+    change the status; only admins can delete. Rows go with the account (`ON DELETE CASCADE`)
+    and are included in the data export.
+  - `POST /api/feedback` is CSRF-protected, rate-limited (10 per hour per account) and
+    validated with zod: fixed categories and tags, comment ≤ 4000 chars, diagnostics ≤ 10
+    recent errors of ≤ 500 chars each, 16 KB cap in the database.
+  - Diagnostics are optional (the user can switch them off before sending) and hold no message
+    text. The server drops query strings from the route and replaces e-mail addresses and long
+    token-like strings with placeholders. Message and conversation IDs are kept only when the
+    sender can see them under RLS.
+  - Recent console errors are kept only in page memory (last 10) and leave the browser only
+    inside a report the user sends.
 - Error responses never include stack traces or paths. Unexpected errors return a random `ref`,
   and the details stay in the server log / `error_events`.
 - Generated and uploaded images are type-checked by magic bytes, never by the provider's or

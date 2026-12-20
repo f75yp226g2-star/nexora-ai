@@ -1,7 +1,7 @@
 import type { Dict } from "./en";
 
 const fr: Dict = {
-  "app.name": "NEXORA AI",
+  "app.name": "VEXORA AI",
   "app.tagline": "Think Beyond. Create Without Limits.",
 
   "common.save": "Enregistrer",
@@ -83,10 +83,10 @@ const fr: Dict = {
   "auth.resetPassword": "Réinitialiser le mot de passe",
   "auth.resetDone": "Votre mot de passe a été modifié. Vous pouvez maintenant vous connecter.",
   "auth.haveAccount": "Vous avez déjà un compte ?",
-  "auth.noAccount": "Nouveau sur NEXORA AI ?",
+  "auth.noAccount": "Nouveau sur VEXORA AI ?",
   "auth.passwordHint": "Au moins 10 caractères, dont une lettre et un chiffre.",
   "auth.verifyTitle": "Vérifiez votre e-mail",
-  "auth.verifyHelp": "Nous avons envoyé un lien de vérification à {email}. Ouvrez-le pour commencer à utiliser NEXORA AI.",
+  "auth.verifyHelp": "Nous avons envoyé un lien de vérification à {email}. Ouvrez-le pour commencer à utiliser VEXORA AI.",
   "auth.verifySent": "Un nouvel e-mail de vérification a été envoyé.",
   "auth.resendVerification": "Renvoyer l’e-mail de vérification",
   "auth.verifySuccess": "Votre e-mail est vérifié.",
@@ -103,7 +103,7 @@ const fr: Dict = {
   "auth.agree": "En créant un compte, vous acceptez les Conditions d’utilisation et la Politique de confidentialité.",
   "auth.goToChat": "Aller aux discussions",
 
-  "chat.placeholder": "Demandez à NEXORA AI…",
+  "chat.placeholder": "Demandez à VEXORA AI…",
   "chat.imagePlaceholder": "Décrivez l’image que vous voulez créer…",
   "chat.send": "Envoyer",
   "chat.stop": "Arrêter",
@@ -168,7 +168,7 @@ const fr: Dict = {
   "chat.notFound": "Cette conversation n’existe pas ou a été supprimée.",
   "chat.messageActions": "Actions sur le message",
   "chat.you": "Vous",
-  "chat.assistant": "NEXORA AI",
+  "chat.assistant": "VEXORA AI",
   "chat.searchFailed": "La recherche web n’était pas disponible pour cette réponse.",
   "chat.historyTrimmed": "Les messages les plus anciens ont été omis car la conversation dépasse la fenêtre de contexte du modèle.",
   "chat.disclaimer": "L’IA peut se tromper. Vérifiez les informations importantes.",
@@ -191,7 +191,7 @@ const fr: Dict = {
 
   "settings.dataControls": "Contrôle des données",
 
-  "settings.about": "À propos de NEXORA AI",
+  "settings.about": "À propos de VEXORA AI",
 
   "settings.voiceLanguage": "Langue du mode vocal",
 
@@ -217,11 +217,11 @@ const fr: Dict = {
 
   "settings.safetyWellbeingTitle": "Votre bien-être",
 
-  "settings.safetyWellbeing": "NEXORA AI peut se tromper. Pour les décisions médicales, juridiques ou financières, consultez une personne qualifiée. Si vous ou quelqu'un d'autre êtes en danger, appelez le numéro d'urgence local.",
+  "settings.safetyWellbeing": "VEXORA AI peut se tromper. Pour les décisions médicales, juridiques ou financières, consultez une personne qualifiée. Si vous ou quelqu'un d'autre êtes en danger, appelez le numéro d'urgence local.",
 
   "settings.storageLocal": "Sur cet appareil",
 
-  "settings.storageLocalHelp": "Préférences, choix de voix et cache hors ligne que ce navigateur conserve pour NEXORA AI.",
+  "settings.storageLocalHelp": "Préférences, choix de voix et cache hors ligne que ce navigateur conserve pour VEXORA AI.",
 
   "settings.storageClear": "Effacer les données de cet appareil",
 
@@ -270,7 +270,7 @@ const fr: Dict = {
   "settings.themeLight": "Clair",
   "settings.defaultModel": "Modèle par défaut",
   "settings.customInstructions": "Instructions personnalisées",
-  "settings.customInstructionsHelp": "Indiquez à NEXORA AI comment vous souhaitez qu’il réponde. S’applique à chaque nouveau message.",
+  "settings.customInstructionsHelp": "Indiquez à VEXORA AI comment vous souhaitez qu’il réponde. S’applique à chaque nouveau message.",
   "settings.memoryEnabled": "Utiliser la mémoire",
   "settings.memoryHelp": "Si activé, les informations ci-dessous sont transmises au modèle dans chaque conversation.",
   "settings.saveHistory": "Enregistrer l’historique",
@@ -366,10 +366,10 @@ const fr: Dict = {
   "admin.p.testChatOk": "Un message de test envoyé à {model} a reçu une réponse.",
   "admin.p.testChatFail": "Le message de test envoyé à {model} a échoué :",
   "admin.brand.title": "Icône de l’assistant",
-  "admin.brand.help": "Affichée à côté des réponses de l’assistant. Importez un SVG, PNG, WebP ou JPEG de 256 Ko maximum. Sans import, public/assets/assistant-avatar.svg (ou .png) est utilisé s’il existe, sinon l’emblème NEXORA intégré.",
+  "admin.brand.help": "Affichée sur l’écran de nouveau chat. Importez un SVG, PNG, WebP ou JPEG de 256 Ko maximum. Sans import, public/assets/assistant-avatar.svg (ou .png) est utilisé s’il existe, sinon l’emblème VEXORA intégré.",
   "admin.brand.current": "Icône actuelle",
   "admin.brand.custom": "Icône personnalisée",
-  "admin.brand.default": "Emblème NEXORA intégré",
+  "admin.brand.default": "Emblème VEXORA intégré",
   "admin.brand.upload": "Importer une icône",
   "admin.brand.reset": "Utiliser l’icône par défaut",
   "admin.p.fetchModels": "Importer les modèles du fournisseur",
@@ -525,10 +525,10 @@ const fr: Dict = {
   "errors.empty_message": "Saisissez un message ou joignez un fichier.",
   "errors.voice_unsupported": "La saisie vocale n’est pas prise en charge par ce navigateur.",
 
-  "email.verifySubject": "Vérifiez votre e-mail NEXORA AI",
-  "email.verifyBody": "Confirmez votre adresse e-mail pour activer votre compte NEXORA AI. Ce lien expire dans 24 heures.",
+  "email.verifySubject": "Vérifiez votre e-mail VEXORA AI",
+  "email.verifyBody": "Confirmez votre adresse e-mail pour activer votre compte VEXORA AI. Ce lien expire dans 24 heures.",
   "email.verifyButton": "Vérifier l’e-mail",
-  "email.resetSubject": "Réinitialisez votre mot de passe NEXORA AI",
+  "email.resetSubject": "Réinitialisez votre mot de passe VEXORA AI",
   "email.resetBody": "Nous avons reçu une demande de réinitialisation de votre mot de passe. Ce lien expire dans 1 heure.",
   "email.resetButton": "Réinitialiser le mot de passe",
   "email.ignore": "Si vous n’êtes pas à l’origine de cette demande, vous pouvez ignorer cet e-mail.",
@@ -680,9 +680,38 @@ const fr: Dict = {
   "welcome.guest": "Continuer en invité",
   "welcome.guestHelp": "Aucune inscription. Les discussions invité sont temporaires.",
   "admin.editions.title": "Éditions",
-  "admin.editions.help": "Associez chaque édition NEXORA à un vrai modèle de chat. Les éditions sans modèle utilisent celui par défaut, et les utilisateurs voient toujours quel modèle répond réellement.",
+  "admin.editions.help": "Associez chaque édition VEXORA à un vrai modèle de chat. Les éditions sans modèle utilisent celui par défaut, et les utilisateurs voient toujours quel modèle répond réellement.",
   "admin.editions.useDefault": "Modèle par défaut de la plateforme",
   "admin.s.f.guest_access": "Accès invité (« Continuer en invité »)",
+  "feedback.open": "Avis / Signaler un problème",
+  "feedback.title": "Avis et signalement de problème",
+  "feedback.category": "Catégorie",
+  "feedback.cat.bug": "Rapport de bug",
+  "feedback.cat.ux": "Avis UI/UX",
+  "feedback.cat.response": "Qualité de la réponse",
+  "feedback.cat.feature": "Demande de fonctionnalité",
+  "feedback.comment": "Détails",
+  "feedback.commentPlaceholder": "Que s’est-il passé ? Étapes pour reproduire, ce que vous attendiez…",
+  "feedback.tags": "Étiquettes rapides",
+  "feedback.tag.rtl_ltr": "RTL/LTR",
+  "feedback.tag.mobile_safari": "Mobile Safari",
+  "feedback.tag.streaming": "Streaming",
+  "feedback.includeDiagnostics": "Joindre les diagnostics",
+  "feedback.diagnosticsHelp": "Page, taille d’écran, navigateur et erreurs récentes. Sans le texte des messages.",
+  "feedback.diagnostics": "Détails du diagnostic",
+  "feedback.noErrors": "Aucune erreur capturée",
+  "feedback.submit": "Envoyer le rapport",
+  "feedback.thanks": "Merci — votre rapport a été envoyé",
+  "feedback.thanksHelp": "Référence {ref}. Notre équipe examine chaque rapport.",
+  "chat.answeredBy": "Répondu par {model}",
+  "admin.feedback": "Avis",
+  "admin.fb.none": "Aucun avis pour l’instant.",
+  "admin.fb.open": "Ouvert",
+  "admin.fb.resolved": "Résolu",
+  "admin.fb.guest": "Invité",
+  "admin.fb.markResolved": "Marquer comme résolu",
+  "admin.fb.reopen": "Rouvrir",
+  "admin.fb.noDiagnostics": "Envoyé sans diagnostic",
 };
 
 export default fr;

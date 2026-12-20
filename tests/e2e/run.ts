@@ -116,6 +116,7 @@ async function main() {
     page.on("console", (m) => {
       if (m.type() !== "error") return;
       if (expected422 > 0 && /status of 422/.test(m.text())) return void expected422--;
+      if (/e2e-diagnostics-probe/.test(m.text())) return; // logged on purpose for the feedback diagnostics test
       errors.push(m.text());
     });
     const email = `e2e-${Date.now()}@example.test`;
@@ -227,10 +228,10 @@ async function main() {
     assert.match(JSON.stringify(gReq.body.contents[1]), /Gemini: مرحبا/);
     assert.ok(gReq.body.systemInstruction, "system prompt sent as systemInstruction");
     const sysText = JSON.stringify(gReq.body.systemInstruction);
-    assert.match(sysText, /NEXORA AI/);
+    assert.match(sysText, /VEXORA AI/);
     assert.match(sysText, /Yazan Mohammad Abu Raad/);
     assert.match(sysText, /يزن محمد أبو رعد/);
-    assert.ok(await page.locator(".assistant-emblem").first().isVisible(), "assistant replies show the SVG emblem, not a letter box");
+    assert.equal(await page.getByTestId("assistant-message").locator(".assistant-emblem, img").count(), 0, "assistant replies are flat: no avatar next to them");
     const gConv = new URL(page.url()).pathname.split("/").pop()!;
     await page.reload();
     await page.getByText("Gemini: שלום, מה השם שלי? (turns: 3)").waitFor();
@@ -246,7 +247,7 @@ async function main() {
     }
     await dlg.getByTestId("sign-out").waitFor();
     // Pages that only show information or device data still work.
-    await dlg.getByRole("button", { name: "About NEXORA AI" }).click();
+    await dlg.getByRole("button", { name: "About VEXORA AI" }).click();
     await dlg.getByText("Ctrl/⌘ + Shift + O").waitFor();
     await dlg.getByRole("button", { name: "Back" }).click();
     await dlg.getByRole("button", { name: "Storage", exact: true }).click();
@@ -307,8 +308,14 @@ async function main() {
     const served = await userCtx.request.get(`${BASE}${up.assistantIcon}`);
     assert.equal(served.headers()["content-type"], "image/svg+xml");
     assert.match(served.headers()["content-security-policy"] ?? "", /sandbox/);
-    await page.reload();
+    // Replies are flat now, so the icon is checked on the new-chat screen.
+    const backTo = page.url();
+    const modelBefore = await page.getByTestId("chat-options").getAttribute("data-model-id");
+    await page.goto(`${BASE}/chat`);
     await page.locator(`img[src="${up.assistantIcon}"]`).first().waitFor();
+    await page.goto(backTo);
+    await page.waitForLoadState("networkidle");
+    await waitAttr(page, "[data-testid=chat-options]", "data-model-id", modelBefore ?? "");
     const reset = await call(admin.request, "DELETE", "/api/admin/brand");
     assert.equal(reset.assistantIcon, null);
     ok("admin assistant icon: unsafe SVG rejected, users can't change it, uploaded icon is shown and served sandboxed, reset restores the emblem");
@@ -389,6 +396,60 @@ async function main() {
     const badFb = await userCtx.request.post(`${BASE}/api/messages/${userMsgId}/feedback`, { data: { rating: 1 }, headers: { "x-csrf-token": await csrf(userCtx.request), origin: BASE } });
     assert.equal(badFb.status(), 400, "only assistant replies can be rated");
     ok("thumbs-up feedback is saved and shown; user messages cannot be rated");
+
+    // --- Flat assistant replies + Feedback / Report issue ---
+    const reply = page.getByTestId("assistant-message").last();
+    assert.equal(await reply.locator(".prose-nx").first().getAttribute("dir"), "auto", "reply text is dir=auto");
+    const look = await reply.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const main = document.querySelector("main")!.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      return { bg: cs.backgroundColor, border: cs.borderTopWidth, text: (el as HTMLElement).innerText, width: r.width, mainWidth: main.width };
+    });
+    assert.ok(look.bg === "rgba(0, 0, 0, 0)" || look.bg === "transparent", `reply has no card background (${look.bg})`);
+    assert.equal(look.border, "0px", "reply has no border");
+    assert.ok(!look.text.includes(model.display_name), "no model label above the reply");
+    assert.ok(look.width > look.mainWidth * 0.5, "reply text uses the full column width");
+    await page.evaluate(() => console.error("e2e-diagnostics-probe"));
+    await reply.getByRole("button", { name: "More" }).click();
+    await reply.getByText(`Answered by ${model.display_name}`).waitFor();
+    await reply.getByRole("menuitem", { name: "Feedback / Report issue" }).click();
+    const sheet = page.getByTestId("feedback-sheet");
+    await sheet.getByRole("radio", { name: "Response quality", checked: true }).waitFor();
+    await sheet.getByRole("textbox").fill("Reply cut off on iPhone");
+    await sheet.getByRole("button", { name: "Streaming" }).click();
+    await sheet.getByText("Diagnostic details").click();
+    const diagText = await sheet.getByTestId("feedback-diagnostics").innerText();
+    assert.ok(diagText.includes(`/chat/${convId}`) && diagText.includes("e2e-diagnostics-probe"), "diagnostics show route and captured console error");
+    await sheet.getByRole("button", { name: "Send report" }).click();
+    await sheet.getByTestId("feedback-done").waitFor();
+    await sheet.getByText("Thanks — your report was sent").waitFor();
+    await sheet.getByRole("button", { name: "Close" }).last().click();
+    await sheet.waitFor({ state: "detached" });
+    // From the drawer, with diagnostics switched off.
+    await page.getByTestId("sidebar-feedback").click();
+    await sheet.getByRole("radio", { name: "Bug report", checked: true }).waitFor();
+    await sheet.getByRole("radio", { name: "UI/UX feedback" }).click();
+    await sheet.getByRole("textbox").fill("Drawer feedback without diagnostics");
+    await sheet.getByTestId("feedback-diagnostics-toggle").click();
+    assert.equal(await sheet.getByTestId("feedback-diagnostics-toggle").getAttribute("aria-checked"), "false");
+    await sheet.getByRole("button", { name: "Send report" }).click();
+    await sheet.getByTestId("feedback-done").waitFor();
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "detached" });
+    const fbList = (await call(admin.request, "GET", "/api/admin/feedback")).feedback as { category: string; comment: string; tags: string[]; diagnostics: Record<string, unknown> | null; message_id: string | null; conversation_id: string | null }[];
+    const fromMsg = fbList.find((f) => f.comment === "Reply cut off on iPhone")!;
+    assert.equal(fromMsg.category, "response");
+    assert.deepEqual(fromMsg.tags, ["streaming"]);
+    assert.equal(fromMsg.conversation_id, convId);
+    assert.ok(fromMsg.message_id, "linked to the reply");
+    assert.ok(JSON.stringify(fromMsg.diagnostics).includes("e2e-diagnostics-probe"));
+    const fromDrawer = fbList.find((f) => f.comment === "Drawer feedback without diagnostics")!;
+    assert.equal(fromDrawer.category, "ux");
+    assert.equal(fromDrawer.diagnostics, null, "diagnostics toggle off → nothing attached");
+    const notStaff = await userCtx.request.get(`${BASE}/api/admin/feedback`);
+    assert.equal(notStaff.status(), 403, "users cannot list feedback");
+    ok("assistant replies are flat (no card/avatar/label, dir=auto); Feedback sheet works from the reply menu and the drawer, with diagnostics toggle; admin sees reports");
 
     // --- Image uploads: phone screenshot works; oversized/unreadable images get the real reason ---
     await page.locator("input[type=file]").setInputFiles({ name: "IMG_1374.png", mimeType: "image/png", buffer: Buffer.from(TINY_PNG, "base64") });
@@ -692,10 +753,10 @@ async function main() {
     const editionsBefore = await call(admin.request, "GET", "/api/admin/editions");
     await call(admin.request, "PUT", "/api/admin/editions", { ...editionsBefore.map, "6.5": gModel.id, "6": null });
     await gate.reload();
-    await gate.getByRole("radio", { name: "NEXORA 6", exact: true }).click();
-    await gate.getByText(/NEXORA 6 · Uses the default model/).waitFor();
-    await gate.getByRole("radio", { name: "NEXORA 6.5", exact: true }).click();
-    await gate.getByText(`NEXORA 6.5 · Runs on ${gModel.display_name}`).waitFor();
+    await gate.getByRole("radio", { name: "VEXORA 6", exact: true }).click();
+    await gate.getByText(/VEXORA 6 · Uses the default model/).waitFor();
+    await gate.getByRole("radio", { name: "VEXORA 6.5", exact: true }).click();
+    await gate.getByText(`VEXORA 6.5 · Runs on ${gModel.display_name}`).waitFor();
     await gate.getByRole("button", { name: "Continue as guest" }).click();
     await gate.waitForURL(/\/chat\?edition=6\.5/);
     await gate.locator("[data-testid=chat-options][data-edition='6.5']").waitFor();
@@ -703,7 +764,7 @@ async function main() {
     // The clean header: no title text, a round menu button and the new chat · ••• pill; the model is in the menu.
     assert.equal((await gate.getByTestId("chat-header").innerText()).trim(), "", "no text in the header");
     await gate.getByTestId("chat-options").click();
-    await gate.getByRole("menuitem", { name: /^Model: NEXORA 6\.5/ }).waitFor();
+    await gate.getByRole("menuitem", { name: /^Model: VEXORA 6\.5/ }).waitFor();
     await gate.keyboard.press("Escape");
     await gate.reload();
     await gate.locator("[data-testid=chat-options][data-edition='6.5']").waitFor();

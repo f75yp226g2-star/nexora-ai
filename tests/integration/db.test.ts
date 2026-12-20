@@ -21,7 +21,7 @@ beforeAll(async () => {
   await migrate(process.env.MIGRATION_DATABASE_URL!, process.env.APP_DB_ROLE!, () => {});
   const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
   await owner.connect();
-  await owner.query("TRUNCATE users, providers, platform_settings, rate_limits, audit_logs, error_events, abuse_reports, usage_events CASCADE");
+  await owner.query("TRUNCATE users, providers, platform_settings, rate_limits, audit_logs, error_events, abuse_reports, usage_events, feedback_reports CASCADE");
   await owner.end();
   alice = await mkUser("alice@test.local");
   bob = await mkUser("bob@test.local");
@@ -95,6 +95,16 @@ describe("row-level security", () => {
     expect(r.rowCount).toBe(0);
     // Admins can.
     await asUser(admin, (tx) => tx.query("UPDATE users SET status = 'suspended' WHERE id = $1", [bob.id]));
+  });
+
+  it("feedback reports: owner and staff read, nobody writes for someone else", async () => {
+    await asUser(alice, (tx) => tx.query("INSERT INTO feedback_reports (user_id, category, comment) VALUES ($1, 'bug', 'mine')", [alice.id]));
+    await expect(asUser(bob, (tx) => tx.query("INSERT INTO feedback_reports (user_id, category, comment) VALUES ($1, 'bug', 'forged')", [alice.id]))).rejects.toThrow(/row-level security/);
+    expect(await asUser(bob, (tx) => many(tx, "SELECT comment FROM feedback_reports"))).toEqual([]);
+    expect(await asUser(alice, (tx) => many(tx, "SELECT comment FROM feedback_reports"))).toEqual([{ comment: "mine" }]);
+    expect(await asUser(admin, (tx) => many(tx, "SELECT comment FROM feedback_reports"))).toEqual([{ comment: "mine" }]);
+    const r = await asUser(alice, (tx) => tx.query("UPDATE feedback_reports SET status = 'resolved'"));
+    expect(r.rowCount).toBe(0);
   });
 
   it("provider API keys are visible only to admins", async () => {

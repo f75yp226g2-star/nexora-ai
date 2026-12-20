@@ -1,7 +1,7 @@
-// NEXORA AI service worker.
+// VEXORA AI service worker.
 // Caches only static, non-personal assets. API responses and pages (which contain
 // private data) are never cached, so nothing sensitive persists on shared devices.
-const CACHE = "nexora-static-v1";
+const CACHE = "nexora-static-v2";
 const PRECACHE = ["/icon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/manifest.webmanifest", "/offline.html"];
 
 self.addEventListener("install", (event) => {

@@ -1,7 +1,7 @@
 import type { Dict } from "./en";
 
 const ar: Dict = {
-  "app.name": "NEXORA AI",
+  "app.name": "VEXORA AI",
   "app.tagline": "Think Beyond. Create Without Limits.",
 
   "common.save": "حفظ",
@@ -83,10 +83,10 @@ const ar: Dict = {
   "auth.resetPassword": "إعادة تعيين كلمة المرور",
   "auth.resetDone": "تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن.",
   "auth.haveAccount": "لديك حساب بالفعل؟",
-  "auth.noAccount": "جديد على NEXORA AI؟",
+  "auth.noAccount": "جديد على VEXORA AI؟",
   "auth.passwordHint": "10 أحرف على الأقل، تتضمن حرفًا ورقمًا.",
   "auth.verifyTitle": "تحقّق من بريدك الإلكتروني",
-  "auth.verifyHelp": "أرسلنا رابط تحقق إلى {email}. افتحه لبدء استخدام NEXORA AI.",
+  "auth.verifyHelp": "أرسلنا رابط تحقق إلى {email}. افتحه لبدء استخدام VEXORA AI.",
   "auth.verifySent": "تم إرسال رسالة تحقق جديدة.",
   "auth.resendVerification": "إعادة إرسال رسالة التحقق",
   "auth.verifySuccess": "تم التحقق من بريدك الإلكتروني.",
@@ -103,7 +103,7 @@ const ar: Dict = {
   "auth.agree": "بإنشاء حساب، فإنك توافق على شروط الخدمة وسياسة الخصوصية.",
   "auth.goToChat": "الانتقال إلى المحادثة",
 
-  "chat.placeholder": "اسأل NEXORA AI…",
+  "chat.placeholder": "اسأل VEXORA AI…",
   "chat.imagePlaceholder": "صف الصورة التي تريد إنشاءها…",
   "chat.send": "إرسال",
   "chat.stop": "إيقاف",
@@ -168,7 +168,7 @@ const ar: Dict = {
   "chat.notFound": "هذه المحادثة غير موجودة أو تم حذفها.",
   "chat.messageActions": "إجراءات الرسالة",
   "chat.you": "أنت",
-  "chat.assistant": "NEXORA AI",
+  "chat.assistant": "VEXORA AI",
   "chat.searchFailed": "لم يكن البحث في الويب متاحًا لهذه الإجابة.",
   "chat.historyTrimmed": "تم استبعاد الرسائل الأقدم لأن المحادثة أطول من نافذة سياق النموذج.",
   "chat.disclaimer": "قد يخطئ الذكاء الاصطناعي. تحقّق من المعلومات المهمة.",
@@ -191,7 +191,7 @@ const ar: Dict = {
 
   "settings.dataControls": "التحكم في البيانات",
 
-  "settings.about": "حول NEXORA AI",
+  "settings.about": "حول VEXORA AI",
 
   "settings.voiceLanguage": "لغة وضع الصوت",
 
@@ -217,11 +217,11 @@ const ar: Dict = {
 
   "settings.safetyWellbeingTitle": "رفاهيتك",
 
-  "settings.safetyWellbeing": "قد يخطئ NEXORA AI. في القرارات الطبية أو القانونية أو المالية، استشر شخصاً مختصاً. إذا كنت أنت أو غيرك في خطر، فاتصل برقم الطوارئ المحلي.",
+  "settings.safetyWellbeing": "قد يخطئ VEXORA AI. في القرارات الطبية أو القانونية أو المالية، استشر شخصاً مختصاً. إذا كنت أنت أو غيرك في خطر، فاتصل برقم الطوارئ المحلي.",
 
   "settings.storageLocal": "على هذا الجهاز",
 
-  "settings.storageLocalHelp": "التفضيلات واختيارات الصوت وذاكرة التطبيق المؤقتة التي يحتفظ بها هذا المتصفح لـ NEXORA AI.",
+  "settings.storageLocalHelp": "التفضيلات واختيارات الصوت وذاكرة التطبيق المؤقتة التي يحتفظ بها هذا المتصفح لـ VEXORA AI.",
 
   "settings.storageClear": "مسح البيانات على هذا الجهاز",
 
@@ -270,7 +270,7 @@ const ar: Dict = {
   "settings.themeLight": "فاتح",
   "settings.defaultModel": "النموذج الافتراضي",
   "settings.customInstructions": "تعليمات مخصّصة",
-  "settings.customInstructionsHelp": "أخبر NEXORA AI بالطريقة التي تفضّل أن يردّ بها. تُطبَّق على كل رسالة جديدة.",
+  "settings.customInstructionsHelp": "أخبر VEXORA AI بالطريقة التي تفضّل أن يردّ بها. تُطبَّق على كل رسالة جديدة.",
   "settings.memoryEnabled": "استخدام الذاكرة",
   "settings.memoryHelp": "عند التفعيل، تُشارَك المعلومات أدناه مع النموذج في كل محادثة.",
   "settings.saveHistory": "حفظ سجلّ المحادثات",
@@ -366,10 +366,10 @@ const ar: Dict = {
   "admin.p.testChatOk": "تمت الإجابة عن رسالة اختبار إلى {model}.",
   "admin.p.testChatFail": "فشلت رسالة الاختبار إلى {model}:",
   "admin.brand.title": "أيقونة المساعد",
-  "admin.brand.help": "تظهر بجانب ردود المساعد. ارفع صورة SVG أو PNG أو WebP أو JPEG حتى 256 كيلوبايت. دون رفع، يُستخدم الملف public/assets/assistant-avatar.svg (أو ‎.png) إن وُجد، وإلا فشعار NEXORA المدمج.",
+  "admin.brand.help": "تظهر في شاشة المحادثة الجديدة. ارفع صورة SVG أو PNG أو WebP أو JPEG حتى 256 كيلوبايت. دون رفع، يُستخدم الملف public/assets/assistant-avatar.svg (أو ‎.png) إن وُجد، وإلا فشعار VEXORA المدمج.",
   "admin.brand.current": "الأيقونة الحالية",
   "admin.brand.custom": "أيقونة مخصّصة",
-  "admin.brand.default": "شعار NEXORA المدمج",
+  "admin.brand.default": "شعار VEXORA المدمج",
   "admin.brand.upload": "رفع أيقونة",
   "admin.brand.reset": "استخدام الافتراضي",
   "admin.p.fetchModels": "استيراد النماذج من المزوّد",
@@ -525,10 +525,10 @@ const ar: Dict = {
   "errors.empty_message": "اكتب رسالة أو أرفق ملفًا.",
   "errors.voice_unsupported": "الإدخال الصوتي غير مدعوم في هذا المتصفح.",
 
-  "email.verifySubject": "تحقّق من بريدك الإلكتروني في NEXORA AI",
-  "email.verifyBody": "أكّد عنوان بريدك الإلكتروني لتفعيل حسابك في NEXORA AI. تنتهي صلاحية هذا الرابط خلال 24 ساعة.",
+  "email.verifySubject": "تحقّق من بريدك الإلكتروني في VEXORA AI",
+  "email.verifyBody": "أكّد عنوان بريدك الإلكتروني لتفعيل حسابك في VEXORA AI. تنتهي صلاحية هذا الرابط خلال 24 ساعة.",
   "email.verifyButton": "تحقّق من البريد الإلكتروني",
-  "email.resetSubject": "إعادة تعيين كلمة مرور NEXORA AI",
+  "email.resetSubject": "إعادة تعيين كلمة مرور VEXORA AI",
   "email.resetBody": "تلقّينا طلبًا لإعادة تعيين كلمة مرورك. تنتهي صلاحية هذا الرابط خلال ساعة واحدة.",
   "email.resetButton": "إعادة تعيين كلمة المرور",
   "email.ignore": "إذا لم تطلب ذلك، يمكنك تجاهل هذه الرسالة.",
@@ -680,9 +680,38 @@ const ar: Dict = {
   "welcome.guest": "المتابعة كضيف",
   "welcome.guestHelp": "لا حاجة للتسجيل. محادثات الضيف مؤقتة.",
   "admin.editions.title": "الإصدارات",
-  "admin.editions.help": "اربط كل إصدار من NEXORA بنموذج محادثة حقيقي. الإصدارات بلا نموذج تستخدم النموذج الافتراضي، ويرى المستخدمون دائمًا النموذج الذي يجيب فعلًا.",
+  "admin.editions.help": "اربط كل إصدار من VEXORA بنموذج محادثة حقيقي. الإصدارات بلا نموذج تستخدم النموذج الافتراضي، ويرى المستخدمون دائمًا النموذج الذي يجيب فعلًا.",
   "admin.editions.useDefault": "النموذج الافتراضي للمنصة",
   "admin.s.f.guest_access": "الدخول كضيف («المتابعة كضيف»)",
+  "feedback.open": "الملاحظات / الإبلاغ عن مشكلة",
+  "feedback.title": "الملاحظات والإبلاغ عن مشكلة",
+  "feedback.category": "الفئة",
+  "feedback.cat.bug": "الإبلاغ عن خطأ",
+  "feedback.cat.ux": "ملاحظات الواجهة وتجربة الاستخدام",
+  "feedback.cat.response": "جودة الرد",
+  "feedback.cat.feature": "طلب ميزة",
+  "feedback.comment": "التفاصيل",
+  "feedback.commentPlaceholder": "ماذا حدث؟ خطوات إعادة المشكلة وما كنت تتوقعه…",
+  "feedback.tags": "وسوم سريعة",
+  "feedback.tag.rtl_ltr": "RTL/LTR",
+  "feedback.tag.mobile_safari": "Mobile Safari",
+  "feedback.tag.streaming": "البث المباشر للرد",
+  "feedback.includeDiagnostics": "إرفاق بيانات التشخيص",
+  "feedback.diagnosticsHelp": "الصفحة وحجم الشاشة والمتصفح والأخطاء الأخيرة. دون نص الرسائل.",
+  "feedback.diagnostics": "تفاصيل التشخيص",
+  "feedback.noErrors": "لم تُلتقط أي أخطاء",
+  "feedback.submit": "إرسال البلاغ",
+  "feedback.thanks": "شكرًا — تم إرسال بلاغك",
+  "feedback.thanksHelp": "المرجع {ref}. يراجع فريقنا كل بلاغ.",
+  "chat.answeredBy": "أجاب: {model}",
+  "admin.feedback": "الملاحظات",
+  "admin.fb.none": "لا توجد ملاحظات بعد.",
+  "admin.fb.open": "مفتوح",
+  "admin.fb.resolved": "تم الحل",
+  "admin.fb.guest": "ضيف",
+  "admin.fb.markResolved": "وضع علامة كمحلول",
+  "admin.fb.reopen": "إعادة فتح",
+  "admin.fb.noDiagnostics": "أُرسل دون بيانات تشخيص",
 };
 
 export default ar;

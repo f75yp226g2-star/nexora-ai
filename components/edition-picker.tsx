@@ -3,8 +3,8 @@
 import { useI18n } from "./i18n-provider";
 import { EDITIONS, type EditionId, type PublicEdition } from "@/lib/editions";
 
-/** "NEXORA 3.5" etc. Edition numbers are product labels, not model names. */
-export const editionLabel = (id: EditionId) => `NEXORA ${id}`;
+/** "VEXORA 3.5" etc. Edition numbers are product labels, not model names. */
+export const editionLabel = (id: EditionId) => `VEXORA ${id}`;
 
 /** Honest description of what an edition runs on. */
 export function useEditionRoute() {

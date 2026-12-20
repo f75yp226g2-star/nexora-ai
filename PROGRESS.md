@@ -1,6 +1,6 @@
-# NEXORA AI — Progress
+# VEXORA AI — Progress
 
-Status as of 2026-12-19. See [TODO.md](TODO.md) for what remains and [SECURITY.md](SECURITY.md)
+Status as of 2026-12-20. See [TODO.md](TODO.md) for what remains and [SECURITY.md](SECURITY.md)
 for known security limitations.
 
 ## Done
@@ -210,29 +210,53 @@ The full requirement-to-implementation table is in SECURITY.md.
     - a speech engine without `onend`;
     - `no-speech` with no `onend`.
 
+### Branding, replies and feedback (2026-12-20)
+- The app is now called **VEXORA AI** everywhere users see it: page title, PWA manifest,
+  offline page, welcome gate, composer placeholder (e.g. "اسأل VEXORA AI…"), editions
+  ("VEXORA 3.5"), settings, e-mails, the assistant's system prompt, TOTP issuer and export
+  file names. Internal identifiers (cookies, storage keys, env var names, the DB role) are
+  unchanged, so existing sessions, preferences and deployments keep working.
+- Assistant replies are flat and full width, ChatGPT style: no card, avatar or model label.
+  The text is `dir="auto"`; the action bar (copy, regenerate, thumbs, share, more) follows the
+  UI direction and stays on one row on 320 px phones. The model that answered is still shown,
+  in the reply's "More" menu ("Answered by …") and in the header's model menu. Menus now keep
+  themselves inside the viewport.
+- *Feedback / Report issue* sheet (bottom sheet on phones, dialog on desktop), opened from the
+  drawer and from each reply's "More" menu:
+  - categories: bug report, UI/UX feedback, response quality, feature request;
+  - details text with quick tags (RTL/LTR, Mobile Safari, Streaming);
+  - diagnostics (route, conversation/message ID, viewport, user agent, locale, recent console
+    errors) shown before sending, with a switch to leave them out;
+  - saved through `POST /api/feedback`, confirmed with a reference; staff see the list in
+    Admin → Feedback and can mark items resolved.
+- New chat: browser-API steps in the reset (abort, speech, scroll, history) are isolated, so a
+  failure is logged as `[new-chat] … failed` and the reset still completes.
+
 ### Admin dashboard
 - Overview with stats and system health.
 - Users: search, role, suspend, verify, token limit, delete.
 - Providers: encrypted keys, connection test, model import, model CRUD, default model,
   server-side fallback for Claude.
 - Usage and cost; platform settings (features, limits, moderation, search).
-- Abuse reports queue (also open to moderators); audit log; error log.
+- Abuse reports queue and in-app feedback list (both also open to moderators); audit log;
+  error log.
 
 ### Docs
 README.md, SETUP.md, ARCHITECTURE.md, SECURITY.md, `.env.example`, this file and TODO.md.
 
-## Test runs (latest: 2026-12-19)
+## Test runs (latest: 2026-12-20)
 
 | Check | Command | Result |
 |---|---|---|
 | Typecheck | `npm run typecheck` | pass |
-| Unit + integration | `npm test` | **148/148 pass** (10 files) |
+| Unit + integration | `npm test` | **177/177 pass** (13 files) |
 | — i18n | `tests/unit/i18n.test.ts` | all 14 locales: every key present and non-empty, placeholders match, no English stubs |
 | — DB / RLS | `tests/integration/db.test.ts` | 11/11: isolation, no RLS bypass, privilege-escalation guard, append-only audit, rate limiter |
 | — providers | `tests/unit/providers.test.ts` | wire format for Anthropic, OpenAI/compatible and Gemini, tested against local HTTP servers. Gemini goes through the official SDK: v1 streaming URL, key header, system instruction, Arabic and Hebrew history order and roles, safety refusal, and free-tier daily quota, per-minute limit and bad-key errors |
 | Production build | `npx next build` | pass |
-| End to end | `npm run test:e2e` against `npm start` | **20/20 pass** |
+| End to end | `npm run test:e2e` against `npm start` | **23/23 pass** |
 | Mobile layout | Playwright, 360 px, all 14 locales × `/`, `/login`, `/register`, `/privacy`; Pixel 7, all 14 locales × `/chat`, `/settings` | no horizontal overflow, correct `lang`/`dir`, no console errors |
+| Mobile, replies + feedback | Playwright, iPhone 13, Pixel 7 and iPhone SE (320 px) × en/ar/he/ja, real chat against a test provider | title and placeholder say VEXORA AI; reply flat and full width; action bar on one row, inside the screen, 32 px buttons; "More" menu inside the viewport; feedback sheet fits, submits and confirms from the reply menu and the drawer; New chat button not covered and resets the chat; no console errors |
 | Mobile, chat upgrade | Playwright, Pixel 7 and iPhone SE (375 px) × all 14 locales: welcome gate, guest chat, open + menu, open edition menu | no overflow, no clipped buttons, composer stays one row, RTL in ar/fa/he, no console errors |
 
 The e2e suite drives a real browser through:

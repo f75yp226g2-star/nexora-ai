@@ -51,10 +51,11 @@ export const Icon = {
   Sliders: (p: P) => <svg {...base(p.size)} className={p.className}><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>,
   Info: (p: P) => <svg {...base(p.size)} strokeWidth={2} className={p.className}><path d="M12 11v6M12 7.5v.01" /></svg>,
   User: (p: P) => <svg {...base(p.size)} className={p.className}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>,
+  Feedback: (p: P) => <svg {...base(p.size)} className={p.className}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z" /><path d="M12 8v4.5" /><path d="M12 15.5h.01" /></svg>,
   Moon: (p: P) => <svg {...base(p.size)} className={p.className}><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" /></svg>,
 };
 
-/** Four-point sparkle used by the NEXORA mark and the assistant emblem (24×24 box). */
+/** Four-point sparkle used by the VEXORA mark and the assistant emblem (24×24 box). */
 export const SPARKLE_MAIN = "M12 2.5c.55 5.05 4.45 8.95 9.5 9.5-5.05.55-8.95 4.45-9.5 9.5-.55-5.05-4.45-8.95-9.5-9.5 5.05-.55 8.95-4.45 9.5-9.5Z";
 export const SPARKLE_SMALL = "M19.25 1.75c.18 1.45.85 2.12 2.25 2.25-1.4.18-2.07.85-2.25 2.25-.18-1.4-.85-2.07-2.25-2.25 1.4-.13 2.07-.8 2.25-2.25Z";
 

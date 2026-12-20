@@ -1,7 +1,7 @@
 import type { Dict } from "./en";
 
 const fa: Dict = {
-  "app.name": "NEXORA AI",
+  "app.name": "VEXORA AI",
   "app.tagline": "Think Beyond. Create Without Limits.",
 
   "common.save": "ذخیره",
@@ -83,10 +83,10 @@ const fa: Dict = {
   "auth.resetPassword": "بازنشانی رمز عبور",
   "auth.resetDone": "رمز عبور شما تغییر کرد. اکنون می‌توانید وارد شوید.",
   "auth.haveAccount": "قبلاً حساب ساخته‌اید؟",
-  "auth.noAccount": "تازه با NEXORA AI آشنا شده‌اید؟",
+  "auth.noAccount": "تازه با VEXORA AI آشنا شده‌اید؟",
   "auth.passwordHint": "دست‌کم ۱۰ نویسه، شامل یک حرف و یک عدد.",
   "auth.verifyTitle": "ایمیل خود را تأیید کنید",
-  "auth.verifyHelp": "پیوند تأیید را به {email} فرستادیم. برای شروع استفاده از NEXORA AI آن را باز کنید.",
+  "auth.verifyHelp": "پیوند تأیید را به {email} فرستادیم. برای شروع استفاده از VEXORA AI آن را باز کنید.",
   "auth.verifySent": "ایمیل تأیید جدیدی ارسال شد.",
   "auth.resendVerification": "ارسال دوباره ایمیل تأیید",
   "auth.verifySuccess": "ایمیل شما تأیید شد.",
@@ -103,7 +103,7 @@ const fa: Dict = {
   "auth.agree": "با ایجاد حساب، شرایط خدمات و سیاست حفظ حریم خصوصی را می‌پذیرید.",
   "auth.goToChat": "رفتن به گفتگو",
 
-  "chat.placeholder": "از NEXORA AI بپرسید…",
+  "chat.placeholder": "از VEXORA AI بپرسید…",
   "chat.imagePlaceholder": "تصویری را که می‌خواهید بسازید توصیف کنید…",
   "chat.send": "ارسال",
   "chat.stop": "توقف",
@@ -168,7 +168,7 @@ const fa: Dict = {
   "chat.notFound": "این گفتگو وجود ندارد یا حذف شده است.",
   "chat.messageActions": "عملیات پیام",
   "chat.you": "شما",
-  "chat.assistant": "NEXORA AI",
+  "chat.assistant": "VEXORA AI",
   "chat.searchFailed": "جستجوی وب برای این پاسخ در دسترس نبود.",
   "chat.historyTrimmed": "پیام‌های قبلی کنار گذاشته شدند، چون گفتگو از پنجره زمینه مدل طولانی‌تر است.",
   "chat.disclaimer": "هوش مصنوعی ممکن است اشتباه کند. اطلاعات مهم را بررسی کنید.",
@@ -191,7 +191,7 @@ const fa: Dict = {
 
   "settings.dataControls": "کنترل داده‌ها",
 
-  "settings.about": "درباره NEXORA AI",
+  "settings.about": "درباره VEXORA AI",
 
   "settings.voiceLanguage": "زبان حالت صوتی",
 
@@ -217,11 +217,11 @@ const fa: Dict = {
 
   "settings.safetyWellbeingTitle": "آسودگی شما",
 
-  "settings.safetyWellbeing": "NEXORA AI ممکن است اشتباه کند. برای تصمیم‌های پزشکی، حقوقی یا مالی با یک فرد متخصص مشورت کنید. اگر شما یا کسی دیگر در خطر است، با شمارهٔ اضطراری محلی تماس بگیرید.",
+  "settings.safetyWellbeing": "VEXORA AI ممکن است اشتباه کند. برای تصمیم‌های پزشکی، حقوقی یا مالی با یک فرد متخصص مشورت کنید. اگر شما یا کسی دیگر در خطر است، با شمارهٔ اضطراری محلی تماس بگیرید.",
 
   "settings.storageLocal": "روی این دستگاه",
 
-  "settings.storageLocalHelp": "تنظیمات، انتخاب‌های صدا و حافظهٔ آفلاینی که این مرورگر برای NEXORA AI نگه می‌دارد.",
+  "settings.storageLocalHelp": "تنظیمات، انتخاب‌های صدا و حافظهٔ آفلاینی که این مرورگر برای VEXORA AI نگه می‌دارد.",
 
   "settings.storageClear": "پاک کردن داده‌های این دستگاه",
 
@@ -270,7 +270,7 @@ const fa: Dict = {
   "settings.themeLight": "روشن",
   "settings.defaultModel": "مدل پیش‌فرض",
   "settings.customInstructions": "دستورالعمل‌های سفارشی",
-  "settings.customInstructionsHelp": "به NEXORA AI بگویید دوست دارید چگونه پاسخ دهد. روی هر پیام جدید اعمال می‌شود.",
+  "settings.customInstructionsHelp": "به VEXORA AI بگویید دوست دارید چگونه پاسخ دهد. روی هر پیام جدید اعمال می‌شود.",
   "settings.memoryEnabled": "استفاده از حافظه",
   "settings.memoryHelp": "در صورت فعال بودن، نکات زیر در هر گفتگو با مدل به اشتراک گذاشته می‌شوند.",
   "settings.saveHistory": "ذخیره تاریخچه گفتگو",
@@ -366,10 +366,10 @@ const fa: Dict = {
   "admin.p.testChatOk": "به پیام آزمایشی به {model} پاسخ داده شد.",
   "admin.p.testChatFail": "پیام آزمایشی به {model} ناموفق بود:",
   "admin.brand.title": "نماد دستیار",
-  "admin.brand.help": "کنار پاسخ‌های دستیار نمایش داده می‌شود. یک تصویر SVG، PNG، WebP یا JPEG تا ۲۵۶ کیلوبایت بارگذاری کنید. بدون بارگذاری، فایل public/assets/assistant-avatar.svg (یا ‎.png) در صورت وجود استفاده می‌شود، وگرنه نشان داخلی NEXORA.",
+  "admin.brand.help": "در صفحه گفتگوی جدید نمایش داده می‌شود. یک تصویر SVG، PNG، WebP یا JPEG تا ۲۵۶ کیلوبایت بارگذاری کنید. بدون بارگذاری، فایل public/assets/assistant-avatar.svg (یا ‎.png) در صورت وجود استفاده می‌شود، وگرنه نشان داخلی VEXORA.",
   "admin.brand.current": "نماد فعلی",
   "admin.brand.custom": "نماد سفارشی",
-  "admin.brand.default": "نشان داخلی NEXORA",
+  "admin.brand.default": "نشان داخلی VEXORA",
   "admin.brand.upload": "بارگذاری نماد",
   "admin.brand.reset": "استفاده از پیش‌فرض",
   "admin.p.fetchModels": "وارد کردن مدل‌ها از ارائه‌دهنده",
@@ -525,10 +525,10 @@ const fa: Dict = {
   "errors.empty_message": "پیامی بنویسید یا فایلی پیوست کنید.",
   "errors.voice_unsupported": "ورودی صوتی در این مرورگر پشتیبانی نمی‌شود.",
 
-  "email.verifySubject": "ایمیل خود را در NEXORA AI تأیید کنید",
-  "email.verifyBody": "برای فعال‌سازی حساب NEXORA AI، نشانی ایمیل خود را تأیید کنید. این پیوند پس از ۲۴ ساعت منقضی می‌شود.",
+  "email.verifySubject": "ایمیل خود را در VEXORA AI تأیید کنید",
+  "email.verifyBody": "برای فعال‌سازی حساب VEXORA AI، نشانی ایمیل خود را تأیید کنید. این پیوند پس از ۲۴ ساعت منقضی می‌شود.",
   "email.verifyButton": "تأیید ایمیل",
-  "email.resetSubject": "بازنشانی رمز عبور NEXORA AI",
+  "email.resetSubject": "بازنشانی رمز عبور VEXORA AI",
   "email.resetBody": "درخواستی برای بازنشانی رمز عبور شما دریافت کردیم. این پیوند پس از ۱ ساعت منقضی می‌شود.",
   "email.resetButton": "بازنشانی رمز عبور",
   "email.ignore": "اگر این درخواست را نداده‌اید، می‌توانید این ایمیل را نادیده بگیرید.",
@@ -680,9 +680,38 @@ const fa: Dict = {
   "welcome.guest": "ادامه به‌عنوان مهمان",
   "welcome.guestHelp": "نیازی به ثبت‌نام نیست. گفتگوهای مهمان موقت‌اند.",
   "admin.editions.title": "نسخه‌ها",
-  "admin.editions.help": "هر نسخهٔ NEXORA را به یک مدل گفتگوی واقعی وصل کنید. نسخه‌های بدون مدل از پیش‌فرض استفاده می‌کنند و کاربران همیشه می‌بینند کدام مدل واقعاً پاسخ می‌دهد.",
+  "admin.editions.help": "هر نسخهٔ VEXORA را به یک مدل گفتگوی واقعی وصل کنید. نسخه‌های بدون مدل از پیش‌فرض استفاده می‌کنند و کاربران همیشه می‌بینند کدام مدل واقعاً پاسخ می‌دهد.",
   "admin.editions.useDefault": "مدل پیش‌فرض سامانه",
   "admin.s.f.guest_access": "ورود مهمان («ادامه به‌عنوان مهمان»)",
+  "feedback.open": "بازخورد / گزارش مشکل",
+  "feedback.title": "بازخورد و گزارش مشکل",
+  "feedback.category": "دسته",
+  "feedback.cat.bug": "گزارش خطا",
+  "feedback.cat.ux": "بازخورد رابط و تجربه کاربری",
+  "feedback.cat.response": "کیفیت پاسخ",
+  "feedback.cat.feature": "درخواست قابلیت",
+  "feedback.comment": "جزئیات",
+  "feedback.commentPlaceholder": "چه اتفاقی افتاد؟ مراحل تکرار و آنچه انتظار داشتید…",
+  "feedback.tags": "برچسب‌های سریع",
+  "feedback.tag.rtl_ltr": "RTL/LTR",
+  "feedback.tag.mobile_safari": "Mobile Safari",
+  "feedback.tag.streaming": "پخش زنده پاسخ",
+  "feedback.includeDiagnostics": "پیوست اطلاعات عیب‌یابی",
+  "feedback.diagnosticsHelp": "صفحه، اندازه صفحه‌نمایش، مرورگر و خطاهای اخیر. بدون متن پیام‌ها.",
+  "feedback.diagnostics": "جزئیات عیب‌یابی",
+  "feedback.noErrors": "خطایی ثبت نشده است",
+  "feedback.submit": "ارسال گزارش",
+  "feedback.thanks": "سپاس — گزارش شما ارسال شد",
+  "feedback.thanksHelp": "شناسه {ref}. تیم ما همه گزارش‌ها را بررسی می‌کند.",
+  "chat.answeredBy": "پاسخ‌دهنده: {model}",
+  "admin.feedback": "بازخوردها",
+  "admin.fb.none": "هنوز بازخوردی نیست.",
+  "admin.fb.open": "باز",
+  "admin.fb.resolved": "حل‌شده",
+  "admin.fb.guest": "مهمان",
+  "admin.fb.markResolved": "علامت‌گذاری به‌عنوان حل‌شده",
+  "admin.fb.reopen": "بازگشایی",
+  "admin.fb.noDiagnostics": "بدون اطلاعات عیب‌یابی ارسال شد",
 };
 
 export default fa;

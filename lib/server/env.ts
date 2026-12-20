@@ -13,7 +13,7 @@ const schema = z.object({
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(30),
   REQUIRE_EMAIL_VERIFICATION: z.enum(["true", "false"]).default("true"),
   SMTP_URL: z.string().optional(),
-  EMAIL_FROM: z.string().default("NEXORA AI <no-reply@localhost>"),
+  EMAIL_FROM: z.string().default("VEXORA AI <no-reply@localhost>"),
   UPLOAD_DIR: z.string().default("./storage/uploads"),
   CLAMAV_HOST: z.string().optional(),
   CLAMAV_PORT: z.coerce.number().int().default(3310),

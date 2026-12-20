@@ -285,7 +285,7 @@ function SafetyPage() {
   );
 }
 
-/** What this browser keeps for NEXORA (preferences, drafts, offline cache), with a real clear button. */
+/** What this browser keeps for VEXORA (preferences, drafts, offline cache), with a real clear button. */
 function StoragePage({ onData }: { onData: () => void }) {
   const { t, locale } = useI18n();
   const [used, setUsed] = useState<number | null>(null);
