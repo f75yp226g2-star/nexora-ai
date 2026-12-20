@@ -124,6 +124,8 @@ const de: Dict = {
   "chat.report": "Antwort melden",
   "chat.regenerate": "Neu generieren",
   "chat.temporary": "Temporärer Chat",
+  "chat.options": "Weitere Optionen",
+  "chat.noOptions": "In diesem Chat gibt es nichts zu ändern.",
   "chat.temporaryHelp": "Temporäre Chats werden nicht im Verlauf gespeichert und verschwinden, wenn Sie die Seite verlassen.",
   "chat.historyOff": "Der Verlauf ist in Ihren Einstellungen deaktiviert – dieser Chat wird nicht gespeichert.",
   "chat.emptyTitle": "Wie kann ich Ihnen heute helfen?",

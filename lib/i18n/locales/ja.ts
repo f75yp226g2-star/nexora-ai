@@ -124,6 +124,8 @@ const ja: Dict = {
   "chat.report": "回答を報告",
   "chat.regenerate": "再生成",
   "chat.temporary": "一時チャット",
+  "chat.options": "その他のオプション",
+  "chat.noOptions": "このチャットで変更できる項目はありません。",
   "chat.temporaryHelp": "一時チャットは履歴に保存されず、ページを離れると消えます。",
   "chat.historyOff": "設定で履歴がオフになっています。このチャットは保存されません。",
   "chat.emptyTitle": "今日は何をお手伝いしましょうか？",

@@ -19,6 +19,9 @@
   --warning: #b45309;
   --code-bg: #f1f3f9;
   --shadow: 0 8px 30px rgba(20, 20, 40, 0.08);
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-line: rgba(18, 20, 28, 0.08);
+  --glass-shadow: 0 1px 2px rgba(18, 20, 40, 0.06), 0 6px 18px rgba(18, 20, 40, 0.08);
   color-scheme: light;
 }
 
@@ -39,6 +42,9 @@
   --warning: #fbbf24;
   --code-bg: #0e1118;
   --shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  --glass-bg: rgba(255, 255, 255, 0.08);
+  --glass-line: rgba(255, 255, 255, 0.12);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
   color-scheme: dark;
 }
 
@@ -60,6 +66,9 @@
     --warning: #fbbf24;
     --code-bg: #0e1118;
     --shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+    --glass-bg: rgba(255, 255, 255, 0.08);
+    --glass-line: rgba(255, 255, 255, 0.12);
+    --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
     color-scheme: dark;
   }
 }
@@ -198,6 +207,53 @@ body {
 .icon-btn[aria-pressed="true"] {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* Frosted-glass header controls (round menu button, new chat + more pill). */
+.glass {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: stretch;
+  height: 2.5rem;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-shadow);
+  color: var(--fg);
+}
+/* The blur lives on a pseudo-element: backdrop-filter on the pill itself would become the
+   containing block of the fixed-position "•••" menu inside it and squeeze it. */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
+}
+.glass-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.375rem;
+  border-radius: 9999px;
+  color: var(--fg);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.glass-icon:hover,
+.glass-icon[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.glass-icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.glass-icon:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Markdown */

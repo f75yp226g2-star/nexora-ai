@@ -124,6 +124,8 @@ const fr: Dict = {
   "chat.report": "Signaler la réponse",
   "chat.regenerate": "Régénérer",
   "chat.temporary": "Discussion temporaire",
+  "chat.options": "Plus d'options",
+  "chat.noOptions": "Rien à modifier dans cette conversation.",
   "chat.temporaryHelp": "Les discussions temporaires ne sont pas enregistrées dans votre historique et disparaissent quand vous quittez la page.",
   "chat.historyOff": "L’historique est désactivé dans vos paramètres : cette discussion ne sera pas enregistrée.",
   "chat.emptyTitle": "Comment puis-je vous aider aujourd’hui ?",

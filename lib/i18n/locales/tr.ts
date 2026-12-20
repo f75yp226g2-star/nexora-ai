@@ -124,6 +124,8 @@ const tr: Dict = {
   "chat.report": "Yanıtı bildir",
   "chat.regenerate": "Yeniden oluştur",
   "chat.temporary": "Geçici sohbet",
+  "chat.options": "Diğer seçenekler",
+  "chat.noOptions": "Bu sohbette değiştirilecek bir şey yok.",
   "chat.temporaryHelp": "Geçici sohbetler geçmişinize kaydedilmez ve sayfadan ayrıldığınızda kaybolur.",
   "chat.historyOff": "Ayarlarınızda geçmiş kapalı; bu sohbet kaydedilmeyecek.",
   "chat.emptyTitle": "Bugün size nasıl yardımcı olabilirim?",

@@ -124,6 +124,8 @@ const es: Dict = {
   "chat.report": "Denunciar respuesta",
   "chat.regenerate": "Regenerar",
   "chat.temporary": "Chat temporal",
+  "chat.options": "Más opciones",
+  "chat.noOptions": "No hay nada que cambiar en este chat.",
   "chat.temporaryHelp": "Los chats temporales no se guardan en tu historial y desaparecen al salir de la página.",
   "chat.historyOff": "El historial está desactivado en tus ajustes: este chat no se guardará.",
   "chat.emptyTitle": "¿En qué puedo ayudarte hoy?",

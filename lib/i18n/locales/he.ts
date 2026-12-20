@@ -124,6 +124,8 @@ const he: Dict = {
   "chat.report": "דיווח על התשובה",
   "chat.regenerate": "יצירה מחדש",
   "chat.temporary": "צ׳אט זמני",
+  "chat.options": "אפשרויות נוספות",
+  "chat.noOptions": "אין מה לשנות בשיחה הזו.",
   "chat.temporaryHelp": "צ׳אטים זמניים אינם נשמרים בהיסטוריה ונמחקים כשעוזבים את הדף.",
   "chat.historyOff": "היסטוריית הצ׳אטים כבויה בהגדרות, ולכן הצ׳אט הזה לא יישמר.",
   "chat.emptyTitle": "איך אפשר לעזור היום?",

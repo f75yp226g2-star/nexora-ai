@@ -313,6 +313,18 @@ The e2e suite drives a real browser through:
   voice e2e 4 checks; mobile check; startup log for a bad key checked.
 - **Not verified live:** no real Gemini key in the development environment.
 
+### Mobile-app style header
+- No title in the middle. At the start: a round frosted-glass menu button (☰) that opens the
+  sidebar. At the end: a frosted pill with "New chat" and "•••". Start/end follow RTL, so in
+  Arabic the menu button is on the right. Top padding uses `env(safe-area-inset-top)`.
+- "•••" (`components/chat/chat-options.tsx`) holds the edition/model choice (NEXORA 3.5 …, as
+  a second page with Back), the temporary-chat switch and the downloads for a saved chat.
+- Glass: `.glass` / `.glass-icon` in `app/globals.css`, with light and dark tokens. The blur
+  sits on a pseudo-element so the fixed-position menu isn't trapped inside the pill.
+- Verified: e2e 22 checks (model picking, temporary switch on/off, Markdown download from the
+  menu, empty header text); mobile check across 14 locales × 2 phones, with screenshots in Arabic
+  and English.
+
 ## Not verified live
 No real AI provider, SMTP server, ClamAV daemon or search API key was available in the
 development environment, so these were not exercised against the real services. See TODO.md.

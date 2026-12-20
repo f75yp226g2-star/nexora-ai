@@ -124,6 +124,8 @@ const zh: Dict = {
   "chat.report": "举报回复",
   "chat.regenerate": "重新生成",
   "chat.temporary": "临时对话",
+  "chat.options": "更多选项",
+  "chat.noOptions": "此对话没有可更改的选项。",
   "chat.temporaryHelp": "临时对话不会保存到历史记录中，离开页面后即消失。",
   "chat.historyOff": "你已在设置中关闭历史记录，此对话不会被保存。",
   "chat.emptyTitle": "今天我能帮你做什么？",

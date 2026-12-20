@@ -124,6 +124,8 @@ const en = {
   "chat.report": "Report response",
   "chat.regenerate": "Regenerate",
   "chat.temporary": "Temporary chat",
+  "chat.options": "More options",
+  "chat.noOptions": "Nothing to change in this chat.",
   "chat.temporaryHelp": "Temporary chats are not saved to your history and are lost when you leave the page.",
   "chat.historyOff": "Chat history is off in your settings, so this chat will not be saved.",
   "chat.emptyTitle": "How can I help you today?",

@@ -10,7 +10,7 @@ import { Alert, Dialog, Field, Menu, Spinner } from "../ui";
 import { Sidebar } from "./sidebar";
 import { MessageView } from "./message-view";
 import { Composer, type Uploading } from "./composer";
-import { ModelPicker } from "./model-picker";
+import { ChatOptions } from "./chat-options";
 import { useVoiceMode } from "./voice-mode";
 import { api, ApiError, ndjson, rawApi } from "@/lib/client/api";
 import { speak, stopSpeaking, synthesisSupported } from "@/lib/client/speech";
@@ -571,47 +571,41 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
       </div>
 
       <main className="flex min-w-0 flex-1 flex-col" id="main">
-        <header className="no-print grid h-14 min-w-0 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-1 px-2 sm:px-3">
-          <div className="flex min-w-0 items-center gap-0.5">
-            <button className={`icon-btn ${collapsed ? "" : "md:hidden"}`} onClick={toggleSidebar} aria-label={t("nav.toggleSidebar")} title={t("nav.toggleSidebar")}>
-              <Icon.SidebarToggle />
-            </button>
-            <button className={`icon-btn ${collapsed ? "" : "md:hidden"}`} onClick={() => newChat()} aria-label={t("nav.newChat")} title={t("nav.newChat")}>
-              <Icon.NewChat />
+        {/* Mobile-app style: a round menu button at the start, a frosted pill (new chat · •••) at the end, no title. */}
+        <header className="no-print relative z-20 flex min-h-14 min-w-0 shrink-0 items-center justify-between gap-2 px-3 pt-[env(safe-area-inset-top)] sm:px-4" data-testid="chat-header">
+          <div className={`glass ${collapsed ? "" : "md:invisible"}`}>
+            <button type="button" className="glass-icon" onClick={toggleSidebar} aria-label={t("nav.toggleSidebar")} title={t("nav.toggleSidebar")}>
+              <Icon.Menu size={20} />
             </button>
           </div>
-          <div className="flex justify-center">
-            {!noModels && (
-              <ModelPicker
-                editions={boot.editions}
-                edition={edition}
-                onEdition={(id) => applyEdition(id, { pickModel: true })}
-                models={chatModels.map((m) => ({ id: m.id, name: m.name, provider: m.provider }))}
-                modelId={modelId}
-                onModel={setModelId}
-                fallbackModel={model?.name ?? defaultModel?.name ?? null}
-                disabled={busy}
-              />
-            )}
-          </div>
-          <div className="flex min-w-0 items-center justify-end gap-0.5">
-            {!activeId && user.saveHistory && (
-              <button className="icon-btn" aria-pressed={temporary} aria-label={t("chat.temporary")} onClick={() => setTemporary((v) => !v)} title={t("chat.temporaryHelp")}>
-                <Icon.Ghost size={18} />
-              </button>
-            )}
-            {activeId && !ephemeral && messages.length > 0 && (
-              <Menu
-                label={t("common.export")}
-                trigger={<Icon.Download />}
-                items={[
-                  { label: t("chat.exportMd"), onSelect: () => (window.location.href = `/api/conversations/${activeId}/export?format=md`) },
-                  { label: t("chat.exportDocx"), onSelect: () => (window.location.href = `/api/conversations/${activeId}/export?format=docx`) },
-                  { label: t("chat.exportJson"), onSelect: () => (window.location.href = `/api/conversations/${activeId}/export?format=json`) },
-                  { label: t("chat.print"), onSelect: () => window.open(`/print/${activeId}`, "_blank") },
-                ]}
-              />
-            )}
+          <div className="glass">
+            <button type="button" className="glass-icon" onClick={() => newChat()} aria-label={t("nav.newChat")} title={t("nav.newChat")}>
+              <Icon.NewChat size={19} />
+            </button>
+            <ChatOptions
+              choice={{
+                editions: boot.editions,
+                edition,
+                onEdition: (id) => applyEdition(id, { pickModel: true }),
+                models: chatModels.map((m) => ({ id: m.id, name: m.name, provider: m.provider })),
+                modelId,
+                onModel: setModelId,
+                fallbackModel: model?.name ?? defaultModel?.name ?? null,
+              }}
+              showModel={!noModels}
+              modelDisabled={busy}
+              temporary={!activeId && user.saveHistory ? { on: temporary, toggle: () => setTemporary((v) => !v) } : undefined}
+              exports={
+                activeId && !ephemeral && messages.length > 0
+                  ? [
+                      { label: t("chat.exportMd"), onSelect: () => (window.location.href = `/api/conversations/${activeId}/export?format=md`) },
+                      { label: t("chat.exportDocx"), onSelect: () => (window.location.href = `/api/conversations/${activeId}/export?format=docx`) },
+                      { label: t("chat.exportJson"), onSelect: () => (window.location.href = `/api/conversations/${activeId}/export?format=json`) },
+                      { label: t("chat.print"), onSelect: () => window.open(`/print/${activeId}`, "_blank") },
+                    ]
+                  : []
+              }
+            />
           </div>
         </header>
 

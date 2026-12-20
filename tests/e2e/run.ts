@@ -50,11 +50,13 @@ async function login(page: Page, email: string, password: string) {
 }
 
 /** Choose a chat model through the header's model picker popover (name + provider, like the old select). */
+/** Header "•••" menu → model row → pick the exact model; the menu closes. */
 async function pickModel(page: Page, name: string, provider: string) {
-  await page.getByRole("button", { name: /^Model: / }).click();
+  await page.getByTestId("chat-options").click();
+  await page.getByRole("menuitem", { name: /^Model: / }).click();
   const item = page.getByRole("menuitemradio").filter({ has: page.getByText(name, { exact: true }) }).filter({ has: page.getByText(provider, { exact: true }) });
   await item.click();
-  await page.getByRole("button", { name: /^Model: / }).and(page.locator(`[aria-expanded=false]`)).waitFor();
+  await page.locator("[data-testid=chat-options][aria-expanded=false]").waitFor();
 }
 
 /** Poll an attribute until it has the wanted value (states change faster than events can be awaited). */
@@ -139,6 +141,13 @@ async function main() {
     // --- Chat with streaming ---
     await page.waitForLoadState("networkidle");
     await pickModel(page, model.display_name, "E2E mock");
+    // "•••" menu: the temporary-chat switch works (on → note shown, off → note gone).
+    await page.getByTestId("chat-options").click();
+    await page.getByRole("menuitemcheckbox", { name: "Temporary chat", checked: false }).click();
+    await page.getByTestId("temporary-note").waitFor();
+    await page.getByTestId("chat-options").click();
+    await page.getByRole("menuitemcheckbox", { name: "Temporary chat", checked: true }).click();
+    await page.getByTestId("temporary-note").waitFor({ state: "detached" });
     const box = page.locator("textarea").first();
     await box.fill("Explain **RTL** layouts");
     await box.press("Enter");
@@ -155,6 +164,10 @@ async function main() {
     await call(userCtx.request, "PATCH", `/api/conversations/${convId}`, { title: "Renamed by e2e" });
     const found = await call(userCtx.request, "GET", `/api/conversations?q=${encodeURIComponent("Renamed by")}`);
     assert.equal(found.conversations[0]?.id, convId);
+    // The "•••" menu offers the downloads for a saved conversation, and the Markdown one really downloads.
+    await page.getByTestId("chat-options").click();
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Download as Markdown" }).click()]);
+    assert.match(dl.suggestedFilename(), /\.md$/);
     const md = await userCtx.request.get(`${BASE}/api/conversations/${convId}/export?format=md`);
     assert.equal(md.status(), 200);
     assert.match(await md.text(), /Echo: Explain/);
@@ -642,11 +655,16 @@ async function main() {
     await gate.getByText(`NEXORA 6.5 · Runs on ${gModel.display_name}`).waitFor();
     await gate.getByRole("button", { name: "Continue as guest" }).click();
     await gate.waitForURL(/\/chat\?edition=6\.5/);
-    await gate.getByRole("button", { name: /^Model: NEXORA 6\.5/ }).waitFor();
+    await gate.locator("[data-testid=chat-options][data-edition='6.5']").waitFor();
     await gate.getByText(/You're using a guest session/).waitFor();
-    assert.equal(await gate.getByRole("button", { name: /^Model: NEXORA/ }).getAttribute("data-model-id"), gModel.id, "edition 6.5 selects its mapped model");
+    assert.equal(await gate.getByTestId("chat-options").getAttribute("data-model-id"), gModel.id, "edition 6.5 selects its mapped model");
+    // The clean header: no title text, a round menu button and the new chat · ••• pill; the model is in the menu.
+    assert.equal((await gate.getByTestId("chat-header").innerText()).trim(), "", "no text in the header");
+    await gate.getByTestId("chat-options").click();
+    await gate.getByRole("menuitem", { name: /^Model: NEXORA 6\.5/ }).waitFor();
+    await gate.keyboard.press("Escape");
     await gate.reload();
-    await gate.getByRole("button", { name: /^Model: NEXORA 6\.5/ }).waitFor();
+    await gate.locator("[data-testid=chat-options][data-edition='6.5']").waitFor();
     // The server resolves the edition when no explicit model is sent.
     const edRes = await anon.request.post(`${BASE}/api/chat`, {
       data: { message: "edition check", edition: "6.5", temporary: true },

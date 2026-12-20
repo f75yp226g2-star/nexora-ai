@@ -124,6 +124,8 @@ const ko: Dict = {
   "chat.report": "응답 신고",
   "chat.regenerate": "다시 생성",
   "chat.temporary": "임시 채팅",
+  "chat.options": "옵션 더보기",
+  "chat.noOptions": "이 채팅에서 변경할 항목이 없습니다.",
   "chat.temporaryHelp": "임시 채팅은 기록에 저장되지 않으며 페이지를 떠나면 사라집니다.",
   "chat.historyOff": "설정에서 기록이 꺼져 있어 이 채팅은 저장되지 않습니다.",
   "chat.emptyTitle": "오늘 무엇을 도와드릴까요?",
