@@ -29,7 +29,7 @@ const ar: Dict = {
   "common.refresh": "تحديث",
   "common.export": "تصدير",
   "common.language": "اللغة",
-  "common.theme": "المظهر",
+  "common.theme": "السمة",
   "common.menu": "القائمة",
   "common.skipToContent": "تخطَّ إلى المحتوى الرئيسي",
   "common.never": "أبدًا",
@@ -176,6 +176,68 @@ const ar: Dict = {
   "chat.imagesUnsupported": "النموذج المحدد لا يستطيع قراءة الصور.",
 
   "settings.title": "الإعدادات",
+
+  "settings.profile": "الملف الشخصي",
+
+  "settings.personalization": "التخصيص",
+
+  "settings.voice": "الصوت",
+
+  "settings.safety": "السلامة والرفاهية",
+
+  "settings.securityLogin": "الأمان وتسجيل الدخول",
+
+  "settings.storage": "التخزين",
+
+  "settings.dataControls": "التحكم في البيانات",
+
+  "settings.about": "حول NEXORA AI",
+
+  "settings.voiceLanguage": "لغة وضع الصوت",
+
+  "settings.voiceName": "صوت المساعد",
+
+  "settings.voiceDefault": "الافتراضي",
+
+  "settings.voiceOutputAI": "تُقرأ الردود بصوت الذكاء الاصطناعي.",
+
+  "settings.voiceOutputDevice": "تُقرأ الردود بصوت جهازك.",
+
+  "settings.voiceHelp": "يُحفظ على هذا الجهاز ويُستخدم عند فتح وضع الصوت في المرة القادمة.",
+
+  "settings.voiceUnavailable": "وضع الصوت متوقف على هذا الخادم.",
+
+  "settings.safetyModerationTitle": "سلامة المحتوى",
+
+  "settings.safetyModeration": "تُفحص الرسائل بحثاً عن المحتوى الضار وتُرفض الطلبات غير الآمنة. تُفحص الملفات المرفوعة حسب نوعها، وتُفحص من البرامج الضارة عندما يتوفر ماسح على الخادم.",
+
+  "settings.safetyReportTitle": "الإبلاغ عن رد",
+
+  "settings.safetyReport": "إذا كان الرد ضاراً أو خاطئاً، افتح القائمة أسفله واختر «إبلاغ». يراجع المشرفون كل بلاغ.",
+
+  "settings.safetyWellbeingTitle": "رفاهيتك",
+
+  "settings.safetyWellbeing": "قد يخطئ NEXORA AI. في القرارات الطبية أو القانونية أو المالية، استشر شخصاً مختصاً. إذا كنت أنت أو غيرك في خطر، فاتصل برقم الطوارئ المحلي.",
+
+  "settings.storageLocal": "على هذا الجهاز",
+
+  "settings.storageLocalHelp": "التفضيلات واختيارات الصوت وذاكرة التطبيق المؤقتة التي يحتفظ بها هذا المتصفح لـ NEXORA AI.",
+
+  "settings.storageClear": "مسح البيانات على هذا الجهاز",
+
+  "settings.storageCleared": "تم مسح البيانات على هذا الجهاز.",
+
+  "settings.storageServer": "في حسابك",
+
+  "settings.storageServerHelp": "تُخزَّن المحادثات والملفات المرفوعة والذكريات مشفّرة على الخادم. يمكنك تصديرها أو حذفها من «التحكم في البيانات».",
+
+  "settings.aboutShortcut": "تلميح: Ctrl/⌘ + Shift + O يبدأ محادثة جديدة.",
+
+  "nav.images": "الصور",
+
+  "nav.customize": "تخصيص",
+
+  "nav.chat": "الدردشة",
   "settings.general": "عام",
   "settings.appearance": "المظهر",
   "settings.chat": "المحادثة",

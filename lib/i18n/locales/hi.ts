@@ -176,6 +176,68 @@ const hi: Dict = {
   "chat.imagesUnsupported": "चुना गया मॉडल चित्र नहीं पढ़ सकता।",
 
   "settings.title": "सेटिंग्स",
+
+  "settings.profile": "प्रोफ़ाइल",
+
+  "settings.personalization": "निजीकरण",
+
+  "settings.voice": "आवाज़",
+
+  "settings.safety": "सुरक्षा और भलाई",
+
+  "settings.securityLogin": "सुरक्षा और लॉग-इन",
+
+  "settings.storage": "स्टोरेज",
+
+  "settings.dataControls": "डेटा नियंत्रण",
+
+  "settings.about": "NEXORA AI के बारे में",
+
+  "settings.voiceLanguage": "वॉइस मोड की भाषा",
+
+  "settings.voiceName": "सहायक की आवाज़",
+
+  "settings.voiceDefault": "डिफ़ॉल्ट",
+
+  "settings.voiceOutputAI": "जवाब AI आवाज़ में पढ़कर सुनाए जाते हैं।",
+
+  "settings.voiceOutputDevice": "जवाब इस डिवाइस की आवाज़ में पढ़कर सुनाए जाते हैं।",
+
+  "settings.voiceHelp": "इस डिवाइस पर सहेजा जाता है और अगली बार वॉइस मोड खोलने पर इस्तेमाल होता है।",
+
+  "settings.voiceUnavailable": "इस सर्वर पर वॉइस मोड बंद है।",
+
+  "settings.safetyModerationTitle": "सामग्री सुरक्षा",
+
+  "settings.safetyModeration": "संदेशों में हानिकारक सामग्री की जाँच होती है और असुरक्षित अनुरोध अस्वीकार किए जाते हैं। अपलोड की गई फ़ाइलों की प्रकार से जाँच होती है, और सर्वर पर स्कैनर होने पर मैलवेयर के लिए स्कैन होती हैं।",
+
+  "settings.safetyReportTitle": "जवाब की रिपोर्ट करें",
+
+  "settings.safetyReport": "अगर कोई जवाब हानिकारक या गलत है, तो उसके नीचे का मेन्यू खोलें और रिपोर्ट चुनें। मॉडरेटर हर रिपोर्ट की समीक्षा करते हैं।",
+
+  "settings.safetyWellbeingTitle": "आपकी भलाई",
+
+  "settings.safetyWellbeing": "NEXORA AI गलती कर सकता है। चिकित्सा, कानूनी या वित्तीय फ़ैसलों के लिए किसी योग्य व्यक्ति से पूछें। अगर आप या कोई और खतरे में है, तो स्थानीय आपातकालीन नंबर पर कॉल करें।",
+
+  "settings.storageLocal": "इस डिवाइस पर",
+
+  "settings.storageLocalHelp": "पसंद, आवाज़ के विकल्प और ऑफ़लाइन कैश जो यह ब्राउज़र NEXORA AI के लिए रखता है।",
+
+  "settings.storageClear": "इस डिवाइस का डेटा साफ़ करें",
+
+  "settings.storageCleared": "इस डिवाइस का डेटा साफ़ कर दिया गया।",
+
+  "settings.storageServer": "आपके खाते में",
+
+  "settings.storageServerHelp": "बातचीत, अपलोड की गई फ़ाइलें और यादें सर्वर पर एन्क्रिप्ट करके रखी जाती हैं। उन्हें डेटा नियंत्रण में निर्यात करें या हटाएँ।",
+
+  "settings.aboutShortcut": "सुझाव: Ctrl/⌘ + Shift + O नई चैट शुरू करता है।",
+
+  "nav.images": "चित्र",
+
+  "nav.customize": "कस्टमाइज़ करें",
+
+  "nav.chat": "चैट",
   "settings.general": "सामान्य",
   "settings.appearance": "रूप-रंग",
   "settings.chat": "चैट",

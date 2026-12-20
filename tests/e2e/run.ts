@@ -174,7 +174,26 @@ async function main() {
     const docx = await userCtx.request.get(`${BASE}/api/conversations/${convId}/export?format=docx`);
     assert.equal(docx.status(), 200);
     assert.equal((await docx.body()).subarray(0, 2).toString(), "PK");
-    ok("history persists, rename + search work, Markdown and DOCX export work");
+    // New chat must win over a slow conversation load (a phone on a slow network): the late
+    // response may not pull the old chat back.
+    const slowConv = `**/api/conversations/${convId}`;
+    await page.route(slowConv, async (r) => {
+      await new Promise((res) => setTimeout(res, 1500));
+      await r.continue().catch(() => {});
+    });
+    await page.goto(`${BASE}/chat/${convId}`);
+    await page.getByTestId("chat-header").getByRole("button", { name: "New chat" }).click();
+    await page.waitForTimeout(2300);
+    assert.equal(new URL(page.url()).pathname, "/chat", "New chat keeps the URL on /chat");
+    assert.equal(await page.getByText("Echo: Explain").count(), 0, "the old conversation did not come back");
+    await page.unroute(slowConv);
+    // Drawer search button: searching filters the history, closing clears it.
+    await page.getByTestId("sidebar-search").click();
+    await page.getByRole("searchbox", { name: "Search chats" }).fill("Renamed by");
+    await page.locator("aside").getByText("Renamed by e2e").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByTestId("sidebar-search").waitFor();
+    ok("history persists, rename + search work, Markdown and DOCX export work; New chat beats a slow load");
 
     // --- Google Gemini (official SDK) through the real chat UI ---
     const gp = await call(admin.request, "POST", "/api/admin/providers", { type: "google", name: "E2E Gemini", baseUrl: gmock.url, apiKey: "gemini-e2e-key" });
@@ -218,19 +237,45 @@ async function main() {
     ok("Gemini (official SDK) streams replies in Arabic and Hebrew, with full conversation history, and history persists");
 
     // --- Settings window: appearance, chat behaviour (tone, enter-to-send, streaming) ---
-    await page.getByRole("button", { name: "Menu", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
-    const dlg = page.getByRole("dialog");
+    // The account button (initials) opens the full-screen settings sheet.
+    await page.getByTestId("account-button").click();
+    const dlg = page.getByTestId("settings-sheet");
+    await dlg.getByRole("heading", { name: "Settings" }).waitFor();
+    for (const row of ["General", "Personalization", "Voice", "Safety & wellbeing", "Security & login", "Storage", "Data controls"]) {
+      await dlg.getByRole("button", { name: row, exact: true }).waitFor();
+    }
+    await dlg.getByTestId("sign-out").waitFor();
+    // Pages that only show information or device data still work.
+    await dlg.getByRole("button", { name: "About NEXORA AI" }).click();
+    await dlg.getByText("Ctrl/⌘ + Shift + O").waitFor();
+    await dlg.getByRole("button", { name: "Back" }).click();
+    await dlg.getByRole("button", { name: "Storage", exact: true }).click();
+    await page.evaluate(() => localStorage.setItem("nexora_e2e_probe", "x".repeat(4000)));
+    await dlg.getByRole("button", { name: "Back" }).click();
+    await dlg.getByRole("button", { name: "Storage", exact: true }).click();
+    await dlg.getByRole("button", { name: "Clear data on this device" }).click();
+    await dlg.getByText("Data on this device was cleared.").waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("nexora_e2e_probe")), null, "Storage → Clear really clears this device's data");
+    await dlg.getByRole("button", { name: "Back" }).click();
+    await dlg.getByRole("button", { name: "Voice", exact: true }).click();
+    await dlg.getByRole("radio", { name: "العربية" }).click();
+    assert.equal(await page.evaluate(() => localStorage.getItem("nexora_voice_lang")), "ar", "the voice page writes what Voice Mode reads");
+    await dlg.getByRole("radio", { name: "English" }).click();
+    await dlg.getByRole("button", { name: "Back" }).click();
+    await dlg.getByRole("button", { name: "General", exact: true }).click();
     await dlg.getByRole("radio", { name: "Large" }).click();
     await page.waitForFunction(() => document.documentElement.dataset.font === "lg");
     await dlg.getByRole("radio", { name: "Compact" }).click();
     await page.waitForFunction(() => document.documentElement.dataset.density === "compact");
-    await dlg.getByRole("tab", { name: "Chat" }).click();
+    await dlg.getByRole("button", { name: "Back" }).click();
+    await dlg.getByRole("button", { name: "Personalization", exact: true }).click();
     await dlg.getByLabel("Response tone").selectOption("concise");
     await dlg.getByRole("switch", { name: "Enter to send" }).click();
     await dlg.getByRole("switch", { name: "Stream responses" }).click();
     await dlg.getByText("Saved").first().waitFor();
-    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape"); // back to the list
+    await page.keyboard.press("Escape"); // close
+    await dlg.waitFor({ state: "detached" });
     await page.reload();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.font), "lg", "font size persists across reloads");
     assert.equal(await page.evaluate(() => document.documentElement.dataset.density), "compact");
@@ -448,14 +493,13 @@ async function main() {
     ap.on("pageerror", (e) => errors.push(e.message));
     await ap.goto(`${BASE}/chat`);
     await ap.waitForLoadState("networkidle");
-    const initial = ap.locator("[data-avatar=initial]").first();
-    assert.equal(await initial.textContent(), "Z", "initial of the registered name");
+    const initial = ap.getByTestId("account-button").locator("[data-avatar=initial]");
+    assert.equal(await initial.textContent(), "ZE", "initials of the registered name on the account button");
     assert.match((await initial.getAttribute("style")) ?? "", /background/, "coloured circle");
     assert.equal(await ap.locator("[data-avatar=guest]").count(), 0, "signed-in users never see the guest icon");
-    await ap.getByRole("button", { name: "Menu", exact: true }).click();
-    await ap.getByRole("menuitem", { name: "Settings", exact: true }).click();
-    const sd = ap.getByRole("dialog");
-    await sd.getByRole("tab", { name: /Account/ }).click();
+    await ap.getByTestId("account-button").click();
+    const sd = ap.getByTestId("settings-sheet");
+    await sd.getByTestId("settings-profile").click();
     await sd.getByTestId("avatar-field").waitFor();
     await sd.getByLabel("Upload photo").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from(TINY_PNG, "base64") });
     await sd.getByRole("button", { name: "Change photo" }).waitFor({ timeout: 10_000 });
@@ -469,13 +513,12 @@ async function main() {
     assert.equal(pic.headers()["x-content-type-options"], "nosniff");
     await ap.reload();
     await ap.locator("img[data-avatar=image]").first().waitFor();
-    await ap.getByRole("button", { name: "Menu", exact: true }).click();
-    await ap.getByRole("menuitem", { name: "Settings", exact: true }).click();
-    await sd.getByRole("tab", { name: /Account/ }).click();
+    await ap.getByTestId("account-button").click();
+    await sd.getByTestId("settings-profile").click();
     await sd.getByRole("button", { name: "Remove photo" }).click();
     await sd.getByRole("button", { name: "Upload photo" }).waitFor();
     await ap.waitForFunction(() => document.querySelectorAll("img[data-avatar=image]").length === 0);
-    assert.equal(await ap.locator("[data-avatar=initial]").first().textContent(), "Z");
+    assert.equal(await ap.getByTestId("account-button").locator("[data-avatar=initial]").textContent(), "ZE");
     assert.equal((await userCtx.request.get(`${BASE}/api/account/avatar`)).status(), 404);
     const svg = await userCtx.request.put(`${BASE}/api/account/avatar`, {
       headers: { "x-csrf-token": await csrf(userCtx.request), origin: BASE },
@@ -656,7 +699,6 @@ async function main() {
     await gate.getByRole("button", { name: "Continue as guest" }).click();
     await gate.waitForURL(/\/chat\?edition=6\.5/);
     await gate.locator("[data-testid=chat-options][data-edition='6.5']").waitFor();
-    await gate.getByText(/You're using a guest session/).waitFor();
     assert.equal(await gate.getByTestId("chat-options").getAttribute("data-model-id"), gModel.id, "edition 6.5 selects its mapped model");
     // The clean header: no title text, a round menu button and the new chat · ••• pill; the model is in the menu.
     assert.equal((await gate.getByTestId("chat-header").innerText()).trim(), "", "no text in the header");
@@ -687,8 +729,10 @@ async function main() {
     await guestBox.fill("hello as a guest");
     await guestBox.press("Enter");
     await gate.getByText("Gemini: hello as a guest (turns: 1)").waitFor({ timeout: 15_000 });
-    await gate.getByRole("button", { name: "Menu", exact: true }).click();
-    await gate.getByRole("menuitem", { name: "Exit guest mode" }).click();
+    await gate.getByTestId("account-button").click();
+    await gate.getByTestId("settings-sheet").getByTestId("guest-note").waitFor(); // the guest notice lives in Settings now
+    assert.equal(await gate.locator("aside [data-testid=guest-note]").count(), 0, "no guest notice box in the drawer");
+    await gate.getByTestId("settings-sheet").getByRole("button", { name: "Exit guest mode" }).click();
     await gate.waitForURL(`${BASE}/`);
     assert.equal((await anon.request.get(`${BASE}/api/me`)).status(), 401);
     await call(admin.request, "PUT", "/api/admin/editions", editionsBefore.map);

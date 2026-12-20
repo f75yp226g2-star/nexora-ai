@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { AVATAR_COLORS, avatarColor, avatarInitial, detectAvatar } from "@/lib/avatar";
+import { AVATAR_COLORS, avatarColor, avatarInitial, avatarInitials, detectAvatar } from "@/lib/avatar";
 import { Vad, VAD_DEFAULTS } from "@/lib/client/voice-session";
 import { pcmToWav, SentenceSplitter, speakableText } from "@/lib/voice-text";
 import { buildSystemPrompt, voiceRules } from "@/lib/server/ai/context";
+
+describe("avatar initials (account button)", () => {
+  it("takes the first letters of the first two words", () => {
+    expect(avatarInitials("yasmin ali")).toBe("YA");
+    expect(avatarInitials("  Zara  e2e tester")).toBe("ZE");
+    expect(avatarInitials("Yasmin")).toBe("Y");
+    expect(avatarInitials("", "zed@example.com")).toBe("Z");
+  });
+  it("keeps Arabic initials apart instead of joining them into a word", () => {
+    expect(avatarInitials("ياسر علي", "", "ar")).toBe("ي\u200Cع");
+  });
+});
 
 describe("avatar initial", () => {
   it("takes the first letter of the registered name, uppercased", () => {

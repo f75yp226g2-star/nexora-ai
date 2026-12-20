@@ -176,6 +176,68 @@ const en = {
   "chat.imagesUnsupported": "The selected model cannot read images.",
 
   "settings.title": "Settings",
+
+  "settings.profile": "Profile",
+
+  "settings.personalization": "Personalization",
+
+  "settings.voice": "Voice",
+
+  "settings.safety": "Safety & wellbeing",
+
+  "settings.securityLogin": "Security & login",
+
+  "settings.storage": "Storage",
+
+  "settings.dataControls": "Data controls",
+
+  "settings.about": "About NEXORA AI",
+
+  "settings.voiceLanguage": "Voice Mode language",
+
+  "settings.voiceName": "Assistant voice",
+
+  "settings.voiceDefault": "Default",
+
+  "settings.voiceOutputAI": "Replies are read aloud with the AI voice.",
+
+  "settings.voiceOutputDevice": "Replies are read aloud with this device's voice.",
+
+  "settings.voiceHelp": "Saved on this device and used the next time you open Voice Mode.",
+
+  "settings.voiceUnavailable": "Voice Mode is turned off on this server.",
+
+  "settings.safetyModerationTitle": "Content safety",
+
+  "settings.safetyModeration": "Messages are checked for harmful content and unsafe requests are refused. Uploaded files are checked by type, and scanned for malware when the server has a scanner.",
+
+  "settings.safetyReportTitle": "Report a reply",
+
+  "settings.safetyReport": "If a reply is harmful or wrong, open the menu under it and choose Report. Moderators review every report.",
+
+  "settings.safetyWellbeingTitle": "Your wellbeing",
+
+  "settings.safetyWellbeing": "NEXORA AI can make mistakes. For medical, legal or financial decisions, check with a qualified person. If you or someone else is in danger, call your local emergency number.",
+
+  "settings.storageLocal": "On this device",
+
+  "settings.storageLocalHelp": "Preferences, voice choices and the offline app cache that this browser keeps for NEXORA AI.",
+
+  "settings.storageClear": "Clear data on this device",
+
+  "settings.storageCleared": "Data on this device was cleared.",
+
+  "settings.storageServer": "In your account",
+
+  "settings.storageServerHelp": "Conversations, uploaded files and memories are stored encrypted on the server. Export or delete them in Data controls.",
+
+  "settings.aboutShortcut": "Tip: Ctrl/⌘ + Shift + O starts a new chat.",
+
+  "nav.images": "Images",
+
+  "nav.customize": "Customize",
+
+  "nav.chat": "Chat",
   "settings.general": "General",
   "settings.appearance": "Appearance",
   "settings.chat": "Chat",

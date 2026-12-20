@@ -325,6 +325,32 @@ The e2e suite drives a real browser through:
   menu, empty header text); mobile check across 14 locales × 2 phones, with screenshots in Arabic
   and English.
 
+### Drawer and settings in the mobile-app style; New chat fix
+- **New chat "not responding" on phones:** loading a conversation could not be cancelled. On a
+  slow network, tapping New chat while a chat was still loading let the late response pull the
+  old chat back. A late image result could also move the URL back. A view token now drops any
+  result from an older view. Image generation can be stopped. New chat resets everything
+  (busy state, banner, draft, scroll). Header buttons are 44 px with `touch-action:
+  manipulation`. No overlapping layer, `pointer-events` or RTL clipping was found, and the
+  console showed no errors (checked on emulated iPhone and Pixel, Arabic and English).
+- **Drawer** (`components/chat/sidebar.tsx`): full height (`100dvh`) with safe areas. Brand at
+  the start, a round search button at the end. Shortcuts only for sections that exist: Images
+  (when an image model is enabled), Customize, Archived, Admin. Divider, history with the
+  current chat highlighted. Fixed footer: a blue "Chat" pill and a round account button with
+  two initials that opens Settings. The guest notice moved into Settings.
+- **Settings** (`components/settings/settings-sheet.tsx`): one full-screen sheet for the chat
+  and `/settings`, replacing the old dialog. The header has ✕ / title / ⓘ. A profile card,
+  then one grouped card: General, Personalization, Memory, Voice, Safety & wellbeing,
+  Security & login, Storage, Data controls (and Admin). A separate card holds the red Sign out,
+  or the guest actions. Voice writes what Voice Mode reads. Storage measures and really clears
+  this device's data. Old `?tab=` links still work.
+  Not added, because NEXORA has no such feature: Notifications, Remote control, Ads control,
+  Scheduled, Library, Explore.
+- **Verified:** e2e 22 checks (including New chat during a 1.5 s conversation load, drawer
+  search, every settings row, Storage clear, the Voice page and guest exit from Settings); unit
+  tests; mobile check (14 locales × 2 phones, drawer footer and settings sheet included);
+  screenshots in Arabic, English, and desktop dark mode.
+
 ## Not verified live
 No real AI provider, SMTP server, ClamAV daemon or search API key was available in the
 development environment, so these were not exercised against the real services. See TODO.md.

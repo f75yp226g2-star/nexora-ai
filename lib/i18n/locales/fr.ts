@@ -176,6 +176,68 @@ const fr: Dict = {
   "chat.imagesUnsupported": "Le modèle sélectionné ne peut pas lire les images.",
 
   "settings.title": "Paramètres",
+
+  "settings.profile": "Profil",
+
+  "settings.personalization": "Personnalisation",
+
+  "settings.voice": "Voix",
+
+  "settings.safety": "Sécurité et bien-être",
+
+  "settings.securityLogin": "Sécurité et connexion",
+
+  "settings.storage": "Stockage",
+
+  "settings.dataControls": "Contrôle des données",
+
+  "settings.about": "À propos de NEXORA AI",
+
+  "settings.voiceLanguage": "Langue du mode vocal",
+
+  "settings.voiceName": "Voix de l'assistant",
+
+  "settings.voiceDefault": "Par défaut",
+
+  "settings.voiceOutputAI": "Les réponses sont lues avec la voix IA.",
+
+  "settings.voiceOutputDevice": "Les réponses sont lues avec la voix de cet appareil.",
+
+  "settings.voiceHelp": "Enregistré sur cet appareil et utilisé à la prochaine ouverture du mode vocal.",
+
+  "settings.voiceUnavailable": "Le mode vocal est désactivé sur ce serveur.",
+
+  "settings.safetyModerationTitle": "Sécurité du contenu",
+
+  "settings.safetyModeration": "Les messages sont vérifiés pour détecter les contenus nuisibles et les demandes dangereuses sont refusées. Les fichiers envoyés sont vérifiés selon leur type et analysés contre les logiciels malveillants quand le serveur dispose d'un antivirus.",
+
+  "settings.safetyReportTitle": "Signaler une réponse",
+
+  "settings.safetyReport": "Si une réponse est nuisible ou fausse, ouvrez le menu sous celle-ci et choisissez Signaler. Les modérateurs examinent chaque signalement.",
+
+  "settings.safetyWellbeingTitle": "Votre bien-être",
+
+  "settings.safetyWellbeing": "NEXORA AI peut se tromper. Pour les décisions médicales, juridiques ou financières, consultez une personne qualifiée. Si vous ou quelqu'un d'autre êtes en danger, appelez le numéro d'urgence local.",
+
+  "settings.storageLocal": "Sur cet appareil",
+
+  "settings.storageLocalHelp": "Préférences, choix de voix et cache hors ligne que ce navigateur conserve pour NEXORA AI.",
+
+  "settings.storageClear": "Effacer les données de cet appareil",
+
+  "settings.storageCleared": "Les données de cet appareil ont été effacées.",
+
+  "settings.storageServer": "Dans votre compte",
+
+  "settings.storageServerHelp": "Les conversations, fichiers envoyés et souvenirs sont stockés chiffrés sur le serveur. Exportez-les ou supprimez-les dans Contrôle des données.",
+
+  "settings.aboutShortcut": "Astuce : Ctrl/⌘ + Maj + O démarre une nouvelle conversation.",
+
+  "nav.images": "Images",
+
+  "nav.customize": "Personnaliser",
+
+  "nav.chat": "Chat",
   "settings.general": "Général",
   "settings.appearance": "Apparence",
   "settings.chat": "Discussion",

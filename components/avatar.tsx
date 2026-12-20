@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useI18n } from "./i18n-provider";
-import { avatarColor, avatarInitial, AVATAR_SIZE } from "@/lib/avatar";
+import { avatarColor, avatarInitial, avatarInitials, AVATAR_SIZE } from "@/lib/avatar";
 import { ApiError, api } from "@/lib/client/api";
 
 type AvatarUser = { id: string; displayName: string; email: string; isGuest: boolean; avatarUrl: string | null };
@@ -18,7 +18,7 @@ export function announceAvatar(userId: string, url: string | null) {
  * The user's avatar: their custom picture, or the first letter of their registered name in a
  * coloured circle. Guests get a neutral circle with the first letter of "Guest".
  */
-export function Avatar({ user, size = 32, className = "" }: { user: AvatarUser; size?: number; className?: string }) {
+export function Avatar({ user, size = 32, className = "", initials = 1 }: { user: AvatarUser; size?: number; className?: string; initials?: 1 | 2 }) {
   const { t, locale } = useI18n();
   const [url, setUrl] = useState(user.avatarUrl);
   const [broken, setBroken] = useState(false);
@@ -35,7 +35,7 @@ export function Avatar({ user, size = 32, className = "" }: { user: AvatarUser; 
     return () => window.removeEventListener(EVENT, on);
   }, [user.id]);
 
-  const style = { width: size, height: size, fontSize: Math.round(size * 0.44) };
+  const style = { width: size, height: size, fontSize: Math.round(size * (initials === 2 ? 0.38 : 0.44)) };
   if (url && !broken && !user.isGuest) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -43,7 +43,11 @@ export function Avatar({ user, size = 32, className = "" }: { user: AvatarUser; 
         className={`shrink-0 rounded-full object-cover ${className}`} data-avatar="image" />
     );
   }
-  const letter = user.isGuest ? avatarInitial(t("guest.name"), "", locale) : avatarInitial(user.displayName, user.email, locale);
+  const letter = user.isGuest
+    ? avatarInitial(t("guest.name"), "", locale)
+    : initials === 2
+      ? avatarInitials(user.displayName, user.email, locale)
+      : avatarInitial(user.displayName, user.email, locale);
   return (
     <span
       aria-hidden

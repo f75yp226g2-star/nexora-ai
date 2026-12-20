@@ -29,6 +29,20 @@ export function avatarInitial(name: string, email = "", locale = "en"): string {
   return first.toLocaleUpperCase(locale);
 }
 
+/**
+ * Two initials for the compact account button ("Yasmin Ali" → "YA"), from the first two words
+ * of the name; one word gives one letter. Arabic-script letters are kept apart with a
+ * zero-width non-joiner so they show as two initials, not one joined word.
+ */
+export function avatarInitials(name: string, email = "", locale = "en"): string {
+  const words = name.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(w));
+  if (words.length < 2) return avatarInitial(name, email, locale);
+  const a = avatarInitial(words[0], "", locale);
+  const b = avatarInitial(words[1], "", locale);
+  const joining = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/u.test(a + b);
+  return joining ? `${a}\u200C${b}` : a + b;
+}
+
 /** PNG, JPEG or WebP by magic bytes; null for anything else (SVG, GIF, HTML, …). */
 export function detectAvatar(buf: Uint8Array): "image/png" | "image/jpeg" | "image/webp" | null {
   const at = (sig: number[], off = 0) => buf.length >= off + sig.length && sig.every((b, i) => buf[off + i] === b);

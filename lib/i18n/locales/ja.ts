@@ -176,6 +176,68 @@ const ja: Dict = {
   "chat.imagesUnsupported": "選択したモデルは画像を読み取れません。",
 
   "settings.title": "設定",
+
+  "settings.profile": "プロフィール",
+
+  "settings.personalization": "パーソナライズ",
+
+  "settings.voice": "音声",
+
+  "settings.safety": "安全とウェルビーイング",
+
+  "settings.securityLogin": "セキュリティとログイン",
+
+  "settings.storage": "ストレージ",
+
+  "settings.dataControls": "データコントロール",
+
+  "settings.about": "NEXORA AI について",
+
+  "settings.voiceLanguage": "音声モードの言語",
+
+  "settings.voiceName": "アシスタントの声",
+
+  "settings.voiceDefault": "デフォルト",
+
+  "settings.voiceOutputAI": "返信は AI の声で読み上げられます。",
+
+  "settings.voiceOutputDevice": "返信はこの端末の音声で読み上げられます。",
+
+  "settings.voiceHelp": "この端末に保存され、次に音声モードを開いたときに使われます。",
+
+  "settings.voiceUnavailable": "このサーバーでは音声モードがオフになっています。",
+
+  "settings.safetyModerationTitle": "コンテンツの安全性",
+
+  "settings.safetyModeration": "メッセージは有害な内容がないか確認され、安全でないリクエストは拒否されます。アップロードされたファイルは種類が確認され、サーバーにスキャナーがある場合はマルウェアもスキャンされます。",
+
+  "settings.safetyReportTitle": "返信を報告",
+
+  "settings.safetyReport": "返信が有害または誤っている場合は、その下のメニューを開いて「報告」を選んでください。すべての報告はモデレーターが確認します。",
+
+  "settings.safetyWellbeingTitle": "あなたのウェルビーイング",
+
+  "settings.safetyWellbeing": "NEXORA AI は間違えることがあります。医療・法律・金融に関する判断は専門家に相談してください。あなたや誰かが危険な状況にある場合は、地域の緊急通報番号に電話してください。",
+
+  "settings.storageLocal": "この端末",
+
+  "settings.storageLocalHelp": "このブラウザが NEXORA AI 用に保存している設定、音声の選択、オフライン用キャッシュです。",
+
+  "settings.storageClear": "この端末のデータを消去",
+
+  "settings.storageCleared": "この端末のデータを消去しました。",
+
+  "settings.storageServer": "アカウント内",
+
+  "settings.storageServerHelp": "会話、アップロードしたファイル、メモリーはサーバーに暗号化して保存されます。データコントロールでエクスポートまたは削除できます。",
+
+  "settings.aboutShortcut": "ヒント: Ctrl/⌘ + Shift + O で新しいチャットを開始できます。",
+
+  "nav.images": "画像",
+
+  "nav.customize": "カスタマイズ",
+
+  "nav.chat": "チャット",
   "settings.general": "一般",
   "settings.appearance": "外観",
   "settings.chat": "チャット",

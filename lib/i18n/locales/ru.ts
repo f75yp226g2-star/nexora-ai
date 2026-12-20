@@ -176,6 +176,68 @@ const ru: Dict = {
   "chat.imagesUnsupported": "Выбранная модель не умеет читать изображения.",
 
   "settings.title": "Настройки",
+
+  "settings.profile": "Профиль",
+
+  "settings.personalization": "Персонализация",
+
+  "settings.voice": "Голос",
+
+  "settings.safety": "Безопасность и благополучие",
+
+  "settings.securityLogin": "Безопасность и вход",
+
+  "settings.storage": "Хранилище",
+
+  "settings.dataControls": "Управление данными",
+
+  "settings.about": "О NEXORA AI",
+
+  "settings.voiceLanguage": "Язык голосового режима",
+
+  "settings.voiceName": "Голос ассистента",
+
+  "settings.voiceDefault": "По умолчанию",
+
+  "settings.voiceOutputAI": "Ответы читаются вслух голосом ИИ.",
+
+  "settings.voiceOutputDevice": "Ответы читаются вслух голосом этого устройства.",
+
+  "settings.voiceHelp": "Сохраняется на этом устройстве и применяется при следующем открытии голосового режима.",
+
+  "settings.voiceUnavailable": "Голосовой режим отключён на этом сервере.",
+
+  "settings.safetyModerationTitle": "Безопасность контента",
+
+  "settings.safetyModeration": "Сообщения проверяются на вредоносное содержание, небезопасные запросы отклоняются. Загруженные файлы проверяются по типу и сканируются на вредоносное ПО, если на сервере есть сканер.",
+
+  "settings.safetyReportTitle": "Пожаловаться на ответ",
+
+  "settings.safetyReport": "Если ответ вредный или неверный, откройте меню под ним и выберите «Пожаловаться». Модераторы проверяют каждую жалобу.",
+
+  "settings.safetyWellbeingTitle": "Ваше благополучие",
+
+  "settings.safetyWellbeing": "NEXORA AI может ошибаться. По медицинским, юридическим или финансовым вопросам советуйтесь со специалистом. Если вы или кто-то другой в опасности, позвоните по местному номеру экстренной помощи.",
+
+  "settings.storageLocal": "На этом устройстве",
+
+  "settings.storageLocalHelp": "Настройки, выбор голоса и офлайн-кэш, которые этот браузер хранит для NEXORA AI.",
+
+  "settings.storageClear": "Очистить данные на этом устройстве",
+
+  "settings.storageCleared": "Данные на этом устройстве очищены.",
+
+  "settings.storageServer": "В вашем аккаунте",
+
+  "settings.storageServerHelp": "Разговоры, загруженные файлы и воспоминания хранятся на сервере в зашифрованном виде. Экспортируйте или удалите их в разделе «Управление данными».",
+
+  "settings.aboutShortcut": "Совет: Ctrl/⌘ + Shift + O начинает новый чат.",
+
+  "nav.images": "Изображения",
+
+  "nav.customize": "Настроить",
+
+  "nav.chat": "Чат",
   "settings.general": "Общие",
   "settings.appearance": "Оформление",
   "settings.chat": "Чат",

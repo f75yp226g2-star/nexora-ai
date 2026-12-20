@@ -7,7 +7,6 @@ import { Alert, Field, LanguageSelect, Spinner, Toggle } from "../ui";
 import { Avatar, announceAvatar, removeAvatar, uploadAvatar } from "../avatar";
 import { usePreferences } from "../preferences-provider";
 import { api } from "@/lib/client/api";
-import { leaveSession } from "@/lib/client/session";
 import { TONES, type UserPreferences } from "@/lib/preferences";
 import type { Bootstrap } from "@/lib/types";
 import type { DictKey } from "@/lib/i18n/locales/en";
@@ -20,7 +19,7 @@ function useStatus() {
   return { status, done };
 }
 
-function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string; icon?: React.ReactNode }[]; onChange: (v: T) => void }) {
+export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string; icon?: React.ReactNode }[]; onChange: (v: T) => void }) {
   return (
     <div className="space-y-1.5">
       <div className="text-sm font-medium">{label}</div>
@@ -163,39 +162,13 @@ export function AccountPanel({ boot }: { boot: Bootstrap }) {
           <button type="button" className="btn btn-primary shrink-0" disabled={name === boot.user.displayName} onClick={save}>{t("common.save")}</button>
         </div>
       </Field>
-      <Field label={t("common.language")} hint={t("settings.languageHelp")}><LanguageSelect signedIn className="!w-full" /></Field>
-      <SessionActions isGuest={boot.user.isGuest} />
     </div>
   );
 }
 
-/** Switch account / sign out — or, for guests, create an account or exit guest mode. */
-export function SessionActions({ isGuest }: { isGuest: boolean }) {
+export function LanguageField() {
   const { t } = useI18n();
-  const [busy, setBusy] = useState(false);
-  const leave = (to: string) => {
-    setBusy(true);
-    void leaveSession(isGuest, to);
-  };
-  return (
-    <div className="space-y-2 border-t border-line pt-4">
-      <div className="text-sm font-medium">{t("settings.session")}</div>
-      {isGuest && <p className="text-xs text-muted">{t("guest.notice")}</p>}
-      <div className="flex flex-wrap gap-2">
-        {isGuest ? (
-          <>
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => leave("/register")}>{t("guest.createAccount")}</button>
-            <button type="button" className="btn btn-danger" disabled={busy} onClick={() => leave("/")}>{t("guest.exit")}</button>
-          </>
-        ) : (
-          <>
-            <button type="button" className="btn" disabled={busy} onClick={() => leave("/login")}>{t("nav.switchAccount")}</button>
-            <button type="button" className="btn" disabled={busy} onClick={() => leave("/")}>{t("nav.signOut")}</button>
-          </>
-        )}
-      </div>
-    </div>
-  );
+  return <Field label={t("common.language")} hint={t("settings.languageHelp")}><LanguageSelect signedIn className="!w-full" /></Field>;
 }
 
 /** Profile picture: upload / change / remove; guests are told to sign in first. */

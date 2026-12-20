@@ -19,6 +19,7 @@
   --warning: #b45309;
   --code-bg: #f1f3f9;
   --shadow: 0 8px 30px rgba(20, 20, 40, 0.08);
+  --sheet-bg: #f2f3f7;
   --glass-bg: rgba(255, 255, 255, 0.72);
   --glass-line: rgba(18, 20, 28, 0.08);
   --glass-shadow: 0 1px 2px rgba(18, 20, 40, 0.06), 0 6px 18px rgba(18, 20, 40, 0.08);
@@ -42,6 +43,7 @@
   --warning: #fbbf24;
   --code-bg: #0e1118;
   --shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  --sheet-bg: #0a0c11;
   --glass-bg: rgba(255, 255, 255, 0.08);
   --glass-line: rgba(255, 255, 255, 0.12);
   --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
@@ -66,7 +68,8 @@
     --warning: #fbbf24;
     --code-bg: #0e1118;
     --shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
-    --glass-bg: rgba(255, 255, 255, 0.08);
+    --sheet-bg: #0a0c11;
+  --glass-bg: rgba(255, 255, 255, 0.08);
     --glass-line: rgba(255, 255, 255, 0.12);
     --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.35);
     color-scheme: dark;
@@ -215,7 +218,7 @@ body {
   isolation: isolate;
   display: inline-flex;
   align-items: stretch;
-  height: 2.5rem;
+  height: 2.75rem; /* 44 px: Apple's minimum touch target */
   border-radius: 9999px;
   border: 1px solid var(--glass-line);
   box-shadow: var(--glass-shadow);
@@ -237,10 +240,12 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.375rem;
+  width: 2.625rem;
   border-radius: 9999px;
   color: var(--fg);
   cursor: pointer;
+  touch-action: manipulation; /* no double-tap-zoom delay on iOS */
+  -webkit-tap-highlight-color: transparent;
   transition: background-color 0.15s;
 }
 .glass-icon:hover,
@@ -254,6 +259,62 @@ body {
 .glass-icon:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* Full-screen settings sheet and the drawer's round buttons. */
+.sheet-bg {
+  background: var(--sheet-bg);
+}
+.sheet-round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  background: var(--bg-elev);
+  color: var(--fg);
+  box-shadow: 0 1px 2px rgba(18, 20, 40, 0.06);
+  outline: 1px solid var(--glass-line);
+  outline-offset: -1px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s;
+}
+.sheet-round:hover {
+  background: var(--bg-hover);
+}
+.sheet-round:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.pill-blue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding-inline: 1.15rem 1.35rem;
+  border-radius: 9999px;
+  background: #1677ff;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.97rem;
+  box-shadow: 0 4px 14px rgba(22, 119, 255, 0.35);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s, transform 0.1s;
+}
+.pill-blue:hover {
+  background: #0f66e6;
+}
+.pill-blue:active {
+  transform: scale(0.97);
+}
+.pill-blue:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* Markdown */

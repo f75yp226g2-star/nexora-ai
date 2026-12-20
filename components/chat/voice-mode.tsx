@@ -5,12 +5,11 @@ import { useI18n } from "../i18n-provider";
 import { Icon } from "../icons";
 import { VoiceSession, type VoiceOutput, type TurnEnd, type TurnStart, type VoiceConfig, type VoiceLang, type VoiceSessionOptions, type VoiceState } from "@/lib/client/voice-session";
 import type { DictKey } from "@/lib/i18n/locales/en";
+import { VOICE_LANG_KEY as LANG_KEY, voiceKey } from "@/lib/client/voice-prefs";
 
 type VoiceWarning = { code: string; ref?: string; device?: string };
 const isDeviceCode = (code: string) => /^(device_voice|no_voice_output)/.test(code);
 
-const LANG_KEY = "nexora_voice_lang";
-const voiceKey = (lang: VoiceLang) => `nexora_voice_${lang}`;
 
 type Handlers = {
   context: VoiceSessionOptions["context"];

@@ -176,6 +176,68 @@ const zh: Dict = {
   "chat.imagesUnsupported": "所选模型无法读取图片。",
 
   "settings.title": "设置",
+
+  "settings.profile": "个人资料",
+
+  "settings.personalization": "个性化",
+
+  "settings.voice": "语音",
+
+  "settings.safety": "安全与身心健康",
+
+  "settings.securityLogin": "安全与登录",
+
+  "settings.storage": "存储",
+
+  "settings.dataControls": "数据控制",
+
+  "settings.about": "关于 NEXORA AI",
+
+  "settings.voiceLanguage": "语音模式语言",
+
+  "settings.voiceName": "助手声音",
+
+  "settings.voiceDefault": "默认",
+
+  "settings.voiceOutputAI": "回复会用 AI 语音朗读。",
+
+  "settings.voiceOutputDevice": "回复会用本设备的语音朗读。",
+
+  "settings.voiceHelp": "保存在本设备上，下次打开语音模式时使用。",
+
+  "settings.voiceUnavailable": "此服务器已关闭语音模式。",
+
+  "settings.safetyModerationTitle": "内容安全",
+
+  "settings.safetyModeration": "消息会经过有害内容检查，不安全的请求会被拒绝。上传的文件会检查类型，服务器配有扫描器时还会进行恶意软件扫描。",
+
+  "settings.safetyReportTitle": "举报回复",
+
+  "settings.safetyReport": "如果回复有害或错误，请打开其下方的菜单并选择「举报」。管理员会审核每一条举报。",
+
+  "settings.safetyWellbeingTitle": "你的身心健康",
+
+  "settings.safetyWellbeing": "NEXORA AI 可能会出错。涉及医疗、法律或财务的决定，请咨询专业人士。如果你或他人处于危险之中，请拨打当地紧急电话。",
+
+  "settings.storageLocal": "本设备",
+
+  "settings.storageLocalHelp": "此浏览器为 NEXORA AI 保存的偏好设置、语音选择和离线缓存。",
+
+  "settings.storageClear": "清除本设备上的数据",
+
+  "settings.storageCleared": "已清除本设备上的数据。",
+
+  "settings.storageServer": "你的账户",
+
+  "settings.storageServerHelp": "对话、上传的文件和记忆以加密方式存储在服务器上。可在「数据控制」中导出或删除。",
+
+  "settings.aboutShortcut": "提示：Ctrl/⌘ + Shift + O 开始新对话。",
+
+  "nav.images": "图片",
+
+  "nav.customize": "自定义",
+
+  "nav.chat": "聊天",
   "settings.general": "常规",
   "settings.appearance": "外观",
   "settings.chat": "对话",

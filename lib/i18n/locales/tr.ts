@@ -176,6 +176,68 @@ const tr: Dict = {
   "chat.imagesUnsupported": "Seçilen model görselleri okuyamıyor.",
 
   "settings.title": "Ayarlar",
+
+  "settings.profile": "Profil",
+
+  "settings.personalization": "Kişiselleştirme",
+
+  "settings.voice": "Ses",
+
+  "settings.safety": "Güvenlik ve esenlik",
+
+  "settings.securityLogin": "Güvenlik ve giriş",
+
+  "settings.storage": "Depolama",
+
+  "settings.dataControls": "Veri kontrolleri",
+
+  "settings.about": "NEXORA AI hakkında",
+
+  "settings.voiceLanguage": "Sesli mod dili",
+
+  "settings.voiceName": "Asistan sesi",
+
+  "settings.voiceDefault": "Varsayılan",
+
+  "settings.voiceOutputAI": "Yanıtlar yapay zekâ sesiyle okunur.",
+
+  "settings.voiceOutputDevice": "Yanıtlar bu cihazın sesiyle okunur.",
+
+  "settings.voiceHelp": "Bu cihazda kaydedilir ve sesli modu bir sonraki açışınızda kullanılır.",
+
+  "settings.voiceUnavailable": "Bu sunucuda sesli mod kapalı.",
+
+  "settings.safetyModerationTitle": "İçerik güvenliği",
+
+  "settings.safetyModeration": "Mesajlar zararlı içerik için denetlenir ve güvenli olmayan istekler reddedilir. Yüklenen dosyalar türüne göre denetlenir ve sunucuda tarayıcı varsa kötü amaçlı yazılım için taranır.",
+
+  "settings.safetyReportTitle": "Bir yanıtı bildir",
+
+  "settings.safetyReport": "Bir yanıt zararlı ya da yanlışsa altındaki menüyü açıp Bildir'i seçin. Moderatörler her bildirimi inceler.",
+
+  "settings.safetyWellbeingTitle": "Esenliğiniz",
+
+  "settings.safetyWellbeing": "NEXORA AI hata yapabilir. Tıbbi, hukuki veya finansal kararlar için uzman birine danışın. Siz veya bir başkası tehlikedeyse yerel acil durum numarasını arayın.",
+
+  "settings.storageLocal": "Bu cihazda",
+
+  "settings.storageLocalHelp": "Bu tarayıcının NEXORA AI için sakladığı tercihler, ses seçimleri ve çevrimdışı önbellek.",
+
+  "settings.storageClear": "Bu cihazdaki verileri temizle",
+
+  "settings.storageCleared": "Bu cihazdaki veriler temizlendi.",
+
+  "settings.storageServer": "Hesabınızda",
+
+  "settings.storageServerHelp": "Sohbetler, yüklenen dosyalar ve anılar sunucuda şifreli olarak saklanır. Bunları Veri kontrolleri bölümünden dışa aktarın veya silin.",
+
+  "settings.aboutShortcut": "İpucu: Ctrl/⌘ + Shift + O yeni bir sohbet başlatır.",
+
+  "nav.images": "Görseller",
+
+  "nav.customize": "Özelleştir",
+
+  "nav.chat": "Sohbet",
   "settings.general": "Genel",
   "settings.appearance": "Görünüm",
   "settings.chat": "Sohbet",

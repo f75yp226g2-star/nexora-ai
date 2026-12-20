@@ -176,6 +176,68 @@ const ko: Dict = {
   "chat.imagesUnsupported": "선택한 모델은 이미지를 읽을 수 없습니다.",
 
   "settings.title": "설정",
+
+  "settings.profile": "프로필",
+
+  "settings.personalization": "개인 맞춤",
+
+  "settings.voice": "음성",
+
+  "settings.safety": "안전 및 웰빙",
+
+  "settings.securityLogin": "보안 및 로그인",
+
+  "settings.storage": "저장 공간",
+
+  "settings.dataControls": "데이터 제어",
+
+  "settings.about": "NEXORA AI 정보",
+
+  "settings.voiceLanguage": "음성 모드 언어",
+
+  "settings.voiceName": "어시스턴트 음성",
+
+  "settings.voiceDefault": "기본값",
+
+  "settings.voiceOutputAI": "답변을 AI 음성으로 읽어 줍니다.",
+
+  "settings.voiceOutputDevice": "답변을 이 기기의 음성으로 읽어 줍니다.",
+
+  "settings.voiceHelp": "이 기기에 저장되며 다음에 음성 모드를 열 때 사용됩니다.",
+
+  "settings.voiceUnavailable": "이 서버에서는 음성 모드가 꺼져 있습니다.",
+
+  "settings.safetyModerationTitle": "콘텐츠 안전",
+
+  "settings.safetyModeration": "메시지는 유해한 콘텐츠가 있는지 검사되며 안전하지 않은 요청은 거부됩니다. 업로드한 파일은 형식을 확인하고, 서버에 검사기가 있으면 악성코드도 검사합니다.",
+
+  "settings.safetyReportTitle": "답변 신고",
+
+  "settings.safetyReport": "답변이 유해하거나 틀렸다면 아래 메뉴를 열고 신고를 선택하세요. 모든 신고는 운영자가 검토합니다.",
+
+  "settings.safetyWellbeingTitle": "나의 웰빙",
+
+  "settings.safetyWellbeing": "NEXORA AI는 실수할 수 있습니다. 의료, 법률, 금융 관련 결정은 전문가와 상의하세요. 본인이나 다른 사람이 위험하다면 지역 긴급 전화번호로 연락하세요.",
+
+  "settings.storageLocal": "이 기기",
+
+  "settings.storageLocalHelp": "이 브라우저가 NEXORA AI를 위해 보관하는 설정, 음성 선택 및 오프라인 캐시입니다.",
+
+  "settings.storageClear": "이 기기의 데이터 지우기",
+
+  "settings.storageCleared": "이 기기의 데이터를 지웠습니다.",
+
+  "settings.storageServer": "내 계정",
+
+  "settings.storageServerHelp": "대화, 업로드한 파일, 메모리는 서버에 암호화되어 저장됩니다. 데이터 제어에서 내보내거나 삭제할 수 있습니다.",
+
+  "settings.aboutShortcut": "팁: Ctrl/⌘ + Shift + O로 새 채팅을 시작합니다.",
+
+  "nav.images": "이미지",
+
+  "nav.customize": "맞춤 설정",
+
+  "nav.chat": "채팅",
   "settings.general": "일반",
   "settings.appearance": "모양",
   "settings.chat": "채팅",

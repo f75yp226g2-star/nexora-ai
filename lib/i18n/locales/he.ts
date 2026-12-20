@@ -176,6 +176,68 @@ const he: Dict = {
   "chat.imagesUnsupported": "המודל שנבחר אינו יכול לקרוא תמונות.",
 
   "settings.title": "הגדרות",
+
+  "settings.profile": "פרופיל",
+
+  "settings.personalization": "התאמה אישית",
+
+  "settings.voice": "קול",
+
+  "settings.safety": "בטיחות ורווחה",
+
+  "settings.securityLogin": "אבטחה והתחברות",
+
+  "settings.storage": "אחסון",
+
+  "settings.dataControls": "בקרת נתונים",
+
+  "settings.about": "אודות NEXORA AI",
+
+  "settings.voiceLanguage": "שפת מצב הקול",
+
+  "settings.voiceName": "קול העוזר",
+
+  "settings.voiceDefault": "ברירת מחדל",
+
+  "settings.voiceOutputAI": "התשובות מוקראות בקול הבינה המלאכותית.",
+
+  "settings.voiceOutputDevice": "התשובות מוקראות בקול של המכשיר הזה.",
+
+  "settings.voiceHelp": "נשמר במכשיר הזה ומשמש בפעם הבאה שתפתחו את מצב הקול.",
+
+  "settings.voiceUnavailable": "מצב הקול כבוי בשרת הזה.",
+
+  "settings.safetyModerationTitle": "בטיחות התוכן",
+
+  "settings.safetyModeration": "ההודעות נבדקות לאיתור תוכן מזיק ובקשות לא בטוחות נדחות. קבצים שהועלו נבדקים לפי סוג, ונסרקים לאיתור תוכנות זדוניות כשיש לשרת סורק.",
+
+  "settings.safetyReportTitle": "דיווח על תשובה",
+
+  "settings.safetyReport": "אם תשובה מזיקה או שגויה, פתחו את התפריט שמתחתיה ובחרו „דיווח”. המנהלים בודקים כל דיווח.",
+
+  "settings.safetyWellbeingTitle": "הרווחה שלך",
+
+  "settings.safetyWellbeing": "NEXORA AI עלול לטעות. בהחלטות רפואיות, משפטיות או כספיות, היוועצו באדם מוסמך. אם אתם או מישהו אחר בסכנה, התקשרו למספר החירום המקומי.",
+
+  "settings.storageLocal": "במכשיר הזה",
+
+  "settings.storageLocalHelp": "העדפות, בחירות קול ומטמון לא מקוון שהדפדפן הזה שומר עבור NEXORA AI.",
+
+  "settings.storageClear": "ניקוי הנתונים במכשיר הזה",
+
+  "settings.storageCleared": "הנתונים במכשיר הזה נוקו.",
+
+  "settings.storageServer": "בחשבון שלך",
+
+  "settings.storageServerHelp": "שיחות, קבצים שהועלו וזיכרונות נשמרים מוצפנים בשרת. אפשר לייצא או למחוק אותם בבקרת נתונים.",
+
+  "settings.aboutShortcut": "טיפ: Ctrl/⌘ + Shift + O פותח צ'אט חדש.",
+
+  "nav.images": "תמונות",
+
+  "nav.customize": "התאמה",
+
+  "nav.chat": "צ'אט",
   "settings.general": "כללי",
   "settings.appearance": "מראה",
   "settings.chat": "צ׳אט",

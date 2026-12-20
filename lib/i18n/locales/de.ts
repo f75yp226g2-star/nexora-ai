@@ -176,6 +176,68 @@ const de: Dict = {
   "chat.imagesUnsupported": "Das ausgewählte Modell kann keine Bilder lesen.",
 
   "settings.title": "Einstellungen",
+
+  "settings.profile": "Profil",
+
+  "settings.personalization": "Personalisierung",
+
+  "settings.voice": "Stimme",
+
+  "settings.safety": "Sicherheit & Wohlbefinden",
+
+  "settings.securityLogin": "Sicherheit & Anmeldung",
+
+  "settings.storage": "Speicher",
+
+  "settings.dataControls": "Datenkontrollen",
+
+  "settings.about": "Über NEXORA AI",
+
+  "settings.voiceLanguage": "Sprache im Sprachmodus",
+
+  "settings.voiceName": "Stimme des Assistenten",
+
+  "settings.voiceDefault": "Standard",
+
+  "settings.voiceOutputAI": "Antworten werden mit der KI-Stimme vorgelesen.",
+
+  "settings.voiceOutputDevice": "Antworten werden mit der Stimme dieses Geräts vorgelesen.",
+
+  "settings.voiceHelp": "Wird auf diesem Gerät gespeichert und beim nächsten Öffnen des Sprachmodus verwendet.",
+
+  "settings.voiceUnavailable": "Der Sprachmodus ist auf diesem Server deaktiviert.",
+
+  "settings.safetyModerationTitle": "Inhaltssicherheit",
+
+  "settings.safetyModeration": "Nachrichten werden auf schädliche Inhalte geprüft, unsichere Anfragen werden abgelehnt. Hochgeladene Dateien werden nach Typ geprüft und auf Schadsoftware gescannt, wenn der Server einen Scanner hat.",
+
+  "settings.safetyReportTitle": "Antwort melden",
+
+  "settings.safetyReport": "Ist eine Antwort schädlich oder falsch, öffne das Menü darunter und wähle „Melden“. Moderatoren prüfen jede Meldung.",
+
+  "settings.safetyWellbeingTitle": "Dein Wohlbefinden",
+
+  "settings.safetyWellbeing": "NEXORA AI kann Fehler machen. Bei medizinischen, rechtlichen oder finanziellen Entscheidungen frag eine Fachperson. Wenn du oder jemand anderes in Gefahr ist, ruf die örtliche Notrufnummer an.",
+
+  "settings.storageLocal": "Auf diesem Gerät",
+
+  "settings.storageLocalHelp": "Einstellungen, Stimmauswahl und der Offline-Cache, den dieser Browser für NEXORA AI speichert.",
+
+  "settings.storageClear": "Daten auf diesem Gerät löschen",
+
+  "settings.storageCleared": "Die Daten auf diesem Gerät wurden gelöscht.",
+
+  "settings.storageServer": "In deinem Konto",
+
+  "settings.storageServerHelp": "Unterhaltungen, hochgeladene Dateien und Erinnerungen werden verschlüsselt auf dem Server gespeichert. Exportiere oder lösche sie unter Datenkontrollen.",
+
+  "settings.aboutShortcut": "Tipp: Strg/⌘ + Umschalt + O startet einen neuen Chat.",
+
+  "nav.images": "Bilder",
+
+  "nav.customize": "Anpassen",
+
+  "nav.chat": "Chat",
   "settings.general": "Allgemein",
   "settings.appearance": "Darstellung",
   "settings.chat": "Chat",

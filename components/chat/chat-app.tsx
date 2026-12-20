@@ -5,7 +5,7 @@ import { useI18n } from "../i18n-provider";
 import { Icon, Logo } from "../icons";
 import { BrandContext, Emblem } from "../brand-mark";
 import { PreferencesProvider, usePreferences } from "../preferences-provider";
-import { SettingsDialog } from "../settings/settings-dialog";
+import { SettingsSheet, type SettingsPage } from "../settings/settings-sheet";
 import { Alert, Dialog, Field, Menu, Spinner } from "../ui";
 import { Sidebar } from "./sidebar";
 import { MessageView } from "./message-view";
@@ -51,7 +51,7 @@ const SIDEBAR_KEY = "nexora_sidebar_collapsed";
 function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initialConversationId: string | null }) {
   const { t, te, locale } = useI18n();
   const { prefs } = usePreferences();
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => setCollapsed(localStorage.getItem(SIDEBAR_KEY) === "1"), []);
   const toggleSidebar = () => {
@@ -99,6 +99,12 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
   const [reportTarget, setReportTarget] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
+  /**
+   * Bumped whenever the visible chat changes (new chat, open another one). Async work started
+   * for an older view (loading a conversation, an image, a streamed reply) checks it before it
+   * touches state, so a slow response can never pull the old chat back over a new one.
+   */
+  const viewRef = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   const model = chatModels.find((m) => m.id === modelId) ?? null;
@@ -164,6 +170,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
   // ---- Open a conversation ----
   const openConversation = useCallback(
     async (id: string, push = true) => {
+      const view = ++viewRef.current;
       abortRef.current?.abort();
       stopSpeaking();
       setSpeakingId(null);
@@ -177,6 +184,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
       if (push) history.pushState(null, "", `/chat/${id}${location.search}`);
       try {
         const r = await api<{ conversation: { model_id: string | null }; messages: ServerMessage[]; files: FileMeta[]; feedback?: Record<string, 1 | -1> }>(`/api/conversations/${id}`);
+        if (view !== viewRef.current) return; // the user moved on (e.g. tapped New chat) while this loaded
         const files = new Map(r.files.map((f) => [f.id, f]));
         setMessages(
           r.messages.map((m) => ({
@@ -188,11 +196,12 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
         if (r.conversation.model_id && chatModels.some((m) => m.id === r.conversation.model_id)) setModelId(r.conversation.model_id);
         stickToBottom.current = true;
       } catch (e) {
+        if (view !== viewRef.current) return;
         if (e instanceof ApiError && (e.status === 404 || e.code === "validation")) setNotFound(true);
         else setBanner(te(e));
         setMessages([]);
       } finally {
-        setLoadingConv(false);
+        if (view === viewRef.current) setLoadingConv(false);
       }
     },
     [chatModels, te],
@@ -211,15 +220,24 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
   }, []);
 
   const newChat = useCallback((push = true) => {
+    viewRef.current++;
     abortRef.current?.abort();
+    abortRef.current = null;
+    busyRef.current = false;
+    setBusy(false);
     stopSpeaking();
     setSpeakingId(null);
     setActiveId(null);
     setMessages([]);
     setNotFound(false);
+    setLoadingConv(false);
+    setBanner(null);
+    setPrefill(null);
     setAttachments([]);
     setImageMode(false);
     setSidebarOpen(false);
+    stickToBottom.current = true;
+    scrollRef.current?.scrollTo({ top: 0 });
     if (push) history.pushState(null, "", `/chat${location.search}`);
   }, []);
 
@@ -296,6 +314,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
 
     const ac = new AbortController();
     abortRef.current = ac;
+    const view = viewRef.current;
     let assistantId = assistantTmp;
     // With "Stream responses" off, text is collected and shown once the reply is complete.
     const live = prefs.streamResponses;
@@ -327,6 +346,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
         signal: ac.signal,
       });
       for await (const ev of ndjson<StreamEvent>(res)) {
+        if (view !== viewRef.current) break;
         if (ev.t === "start") {
           if (ev.assistantMessageId) {
             const realId = ev.assistantMessageId;
@@ -366,6 +386,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
       }
       if (!ephemeral) setConversations((cs) => cs.map((c) => (c.id === activeId ? { ...c, updated_at: new Date().toISOString() } : c)));
     } catch (e) {
+      if (view !== viewRef.current) return;
       if ((e as Error).name === "AbortError") {
         flush();
         patchMsg(assistantId, (m) => ({ ...m, status: "stopped" }));
@@ -380,10 +401,13 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
         setBanner(te(e instanceof ApiError ? e : code));
       }
     } finally {
-      abortRef.current = null;
-      speakReply.current = false;
-      busyRef.current = false;
-      setBusy(false);
+      // A newer view (New chat / another conversation) already reset these.
+      if (view === viewRef.current) {
+        abortRef.current = null;
+        speakReply.current = false;
+        busyRef.current = false;
+        setBusy(false);
+      }
     }
   };
 
@@ -395,11 +419,15 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
     const userMsg: ChatMsg = { id: tempId(), role: "user", content: prompt, attachments: [], sources: [], status: "complete", persisted: false };
     const pending: ChatMsg = { id: tempId(), role: "assistant", content: "", attachments: [], sources: [], status: "streaming", persisted: false, notices: [] };
     setMessages((ms) => [...ms, userMsg, pending]);
+    const ac = new AbortController();
+    abortRef.current = ac;
+    const view = viewRef.current;
     try {
       const r = await api<{ conversationId: string | null; title?: string; userMessageId: string | null; assistantMessageId: string | null; caption: string; file: FileMeta; model?: { name: string } }>(
         "/api/images",
-        { json: { prompt, conversationId: ephemeral ? undefined : activeId ?? undefined, temporary: ephemeral } },
+        { json: { prompt, conversationId: ephemeral ? undefined : activeId ?? undefined, temporary: ephemeral }, signal: ac.signal },
       );
+      if (view !== viewRef.current) return;
       setMessages((ms) =>
         ms.map((m) =>
           m.id === pending.id
@@ -415,12 +443,17 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
         setConversations((cs) => [{ id: r.conversationId!, title: r.title ?? prompt.slice(0, 60), archived: false, pinned: false, updated_at: new Date().toISOString() }, ...cs]);
       }
     } catch (e) {
+      if (view !== viewRef.current) return;
       setMessages((ms) => ms.filter((m) => m.id !== pending.id && m.id !== userMsg.id));
+      if ((e as Error).name === "AbortError") return; // Stop pressed: the prompt is dropped like a stopped reply
       setPrefill(prompt);
       setBanner(te(e));
     } finally {
-      busyRef.current = false;
-      setBusy(false);
+      if (view === viewRef.current) {
+        abortRef.current = null;
+        busyRef.current = false;
+        setBusy(false);
+      }
     }
   };
 
@@ -531,13 +564,6 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
     }
   };
 
-  /** Sign out (or, for guests, delete the guest account) and go to the welcome screen or `to`. */
-  const signOut = async (to = "/") => {
-    if (user.isGuest) await api("/api/auth/guest", { method: "DELETE" }).catch(() => {});
-    await api("/api/auth/logout", { json: {} }).catch(() => {});
-    window.location.assign(to);
-  };
-
   const lastAssistantIdx = messages.map((m) => m.role).lastIndexOf("assistant");
   const canSearch = boot.features.web_search && Boolean(model && (model.nativeSearch || boot.search.external));
   const noModels = chatModels.length === 0;
@@ -562,11 +588,17 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
           onPin={(c) => void updateConversation(c, { pinned: !c.pinned })}
           onArchive={(c) => void updateConversation(c, { archived: !c.archived })}
           onDelete={setDeleteTarget}
-          onSignOut={() => void signOut()}
-          onLeave={(to) => void signOut(to)}
+          onImages={
+            hasImageModel && boot.features.image_generation
+              ? () => {
+                  newChat();
+                  setImageMode(true);
+                }
+              : undefined
+          }
           onClose={() => setSidebarOpen(false)}
           onCollapse={toggleSidebar}
-          onOpenSettings={() => { setSidebarOpen(false); setSettingsOpen(true); }}
+          onOpenSettings={(page = "root") => { setSidebarOpen(false); setSettingsPage(page); }}
         />
       </div>
 
@@ -740,7 +772,7 @@ function ChatAppInner({ boot, initialConversationId }: { boot: Bootstrap; initia
         </div>
       </Dialog>
       <ReportDialog messageId={reportTarget} onClose={() => setReportTarget(null)} />
-      <SettingsDialog boot={boot} open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsSheet boot={boot} open={settingsPage !== null} initialPage={settingsPage ?? "root"} onClose={() => setSettingsPage(null)} />
     </div>
   );
 }

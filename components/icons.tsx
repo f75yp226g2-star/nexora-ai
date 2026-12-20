@@ -45,6 +45,12 @@ export const Icon = {
   Wave: (p: P) => <svg {...base(p.size)} strokeWidth={2.2} className={p.className}><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4" /></svg>,
   MicOff: (p: P) => <svg {...base(p.size)} className={p.className}><path d="M15 10V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 5 2.2M5 11a7 7 0 0 0 11.3 5.5M19 11a7 7 0 0 1-.6 2.8M12 18v3M3 3l18 18" /></svg>,
   Hand: (p: P) => <svg {...base(p.size)} className={p.className}><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5a6 6 0 0 1-4.6-2.2L3.5 15.5a1.5 1.5 0 0 1 2.3-1.9L8 16" /></svg>,
+  Lock: (p: P) => <svg {...base(p.size)} className={p.className}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>,
+  Heart: (p: P) => <svg {...base(p.size)} className={p.className}><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" /></svg>,
+  Drive: (p: P) => <svg {...base(p.size)} className={p.className}><ellipse cx="12" cy="6" rx="8" ry="3" /><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></svg>,
+  Sliders: (p: P) => <svg {...base(p.size)} className={p.className}><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>,
+  Info: (p: P) => <svg {...base(p.size)} strokeWidth={2} className={p.className}><path d="M12 11v6M12 7.5v.01" /></svg>,
+  User: (p: P) => <svg {...base(p.size)} className={p.className}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>,
   Moon: (p: P) => <svg {...base(p.size)} className={p.className}><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" /></svg>,
 };
 

@@ -176,6 +176,68 @@ const fa: Dict = {
   "chat.imagesUnsupported": "مدل انتخاب‌شده نمی‌تواند تصویر بخواند.",
 
   "settings.title": "تنظیمات",
+
+  "settings.profile": "نمایه",
+
+  "settings.personalization": "شخصی‌سازی",
+
+  "settings.voice": "صدا",
+
+  "settings.safety": "ایمنی و آسودگی",
+
+  "settings.securityLogin": "امنیت و ورود",
+
+  "settings.storage": "فضای ذخیره‌سازی",
+
+  "settings.dataControls": "کنترل داده‌ها",
+
+  "settings.about": "درباره NEXORA AI",
+
+  "settings.voiceLanguage": "زبان حالت صوتی",
+
+  "settings.voiceName": "صدای دستیار",
+
+  "settings.voiceDefault": "پیش‌فرض",
+
+  "settings.voiceOutputAI": "پاسخ‌ها با صدای هوش مصنوعی خوانده می‌شوند.",
+
+  "settings.voiceOutputDevice": "پاسخ‌ها با صدای این دستگاه خوانده می‌شوند.",
+
+  "settings.voiceHelp": "روی این دستگاه ذخیره می‌شود و دفعهٔ بعد که حالت صوتی را باز کنید به کار می‌رود.",
+
+  "settings.voiceUnavailable": "حالت صوتی روی این سرور غیرفعال است.",
+
+  "settings.safetyModerationTitle": "ایمنی محتوا",
+
+  "settings.safetyModeration": "پیام‌ها از نظر محتوای مضر بررسی می‌شوند و درخواست‌های ناامن رد می‌شوند. فایل‌های بارگذاری‌شده از نظر نوع بررسی می‌شوند و اگر سرور اسکنر داشته باشد، از نظر بدافزار اسکن می‌شوند.",
+
+  "settings.safetyReportTitle": "گزارش یک پاسخ",
+
+  "settings.safetyReport": "اگر پاسخی مضر یا نادرست است، منوی زیر آن را باز کنید و «گزارش» را بزنید. ناظران همهٔ گزارش‌ها را بررسی می‌کنند.",
+
+  "settings.safetyWellbeingTitle": "آسودگی شما",
+
+  "settings.safetyWellbeing": "NEXORA AI ممکن است اشتباه کند. برای تصمیم‌های پزشکی، حقوقی یا مالی با یک فرد متخصص مشورت کنید. اگر شما یا کسی دیگر در خطر است، با شمارهٔ اضطراری محلی تماس بگیرید.",
+
+  "settings.storageLocal": "روی این دستگاه",
+
+  "settings.storageLocalHelp": "تنظیمات، انتخاب‌های صدا و حافظهٔ آفلاینی که این مرورگر برای NEXORA AI نگه می‌دارد.",
+
+  "settings.storageClear": "پاک کردن داده‌های این دستگاه",
+
+  "settings.storageCleared": "داده‌های این دستگاه پاک شد.",
+
+  "settings.storageServer": "در حساب شما",
+
+  "settings.storageServerHelp": "گفتگوها، فایل‌های بارگذاری‌شده و حافظه‌ها رمزنگاری‌شده روی سرور ذخیره می‌شوند. آن‌ها را در «کنترل داده‌ها» صادر یا حذف کنید.",
+
+  "settings.aboutShortcut": "نکته: Ctrl/⌘ + Shift + O یک گفتگوی تازه شروع می‌کند.",
+
+  "nav.images": "تصاویر",
+
+  "nav.customize": "سفارشی‌سازی",
+
+  "nav.chat": "گفتگو",
   "settings.general": "عمومی",
   "settings.appearance": "ظاهر",
   "settings.chat": "گفتگو",

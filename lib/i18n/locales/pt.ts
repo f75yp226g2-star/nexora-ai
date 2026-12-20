@@ -176,6 +176,68 @@ const pt: Dict = {
   "chat.imagesUnsupported": "O modelo selecionado não consegue ler imagens.",
 
   "settings.title": "Configurações",
+
+  "settings.profile": "Perfil",
+
+  "settings.personalization": "Personalização",
+
+  "settings.voice": "Voz",
+
+  "settings.safety": "Segurança e bem-estar",
+
+  "settings.securityLogin": "Segurança e início de sessão",
+
+  "settings.storage": "Armazenamento",
+
+  "settings.dataControls": "Controlo de dados",
+
+  "settings.about": "Sobre o NEXORA AI",
+
+  "settings.voiceLanguage": "Idioma do modo de voz",
+
+  "settings.voiceName": "Voz do assistente",
+
+  "settings.voiceDefault": "Padrão",
+
+  "settings.voiceOutputAI": "As respostas são lidas em voz alta com a voz de IA.",
+
+  "settings.voiceOutputDevice": "As respostas são lidas em voz alta com a voz deste dispositivo.",
+
+  "settings.voiceHelp": "Guardado neste dispositivo e usado na próxima vez que abrir o modo de voz.",
+
+  "settings.voiceUnavailable": "O modo de voz está desativado neste servidor.",
+
+  "settings.safetyModerationTitle": "Segurança do conteúdo",
+
+  "settings.safetyModeration": "As mensagens são verificadas quanto a conteúdo prejudicial e os pedidos inseguros são recusados. Os ficheiros enviados são verificados pelo tipo e analisados quanto a malware quando o servidor tem um antivírus.",
+
+  "settings.safetyReportTitle": "Denunciar uma resposta",
+
+  "settings.safetyReport": "Se uma resposta for prejudicial ou errada, abra o menu por baixo dela e escolha Denunciar. Os moderadores analisam cada denúncia.",
+
+  "settings.safetyWellbeingTitle": "O seu bem-estar",
+
+  "settings.safetyWellbeing": "O NEXORA AI pode cometer erros. Para decisões médicas, jurídicas ou financeiras, consulte uma pessoa qualificada. Se você ou outra pessoa estiver em perigo, ligue para o número de emergência local.",
+
+  "settings.storageLocal": "Neste dispositivo",
+
+  "settings.storageLocalHelp": "Preferências, escolhas de voz e a cache offline que este navegador guarda para o NEXORA AI.",
+
+  "settings.storageClear": "Limpar dados deste dispositivo",
+
+  "settings.storageCleared": "Os dados deste dispositivo foram limpos.",
+
+  "settings.storageServer": "Na sua conta",
+
+  "settings.storageServerHelp": "Conversas, ficheiros enviados e memórias são guardados encriptados no servidor. Exporte-os ou elimine-os em Controlo de dados.",
+
+  "settings.aboutShortcut": "Dica: Ctrl/⌘ + Shift + O inicia uma nova conversa.",
+
+  "nav.images": "Imagens",
+
+  "nav.customize": "Personalizar",
+
+  "nav.chat": "Chat",
   "settings.general": "Geral",
   "settings.appearance": "Aparência",
   "settings.chat": "Chat",
